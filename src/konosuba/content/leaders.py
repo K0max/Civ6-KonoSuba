@@ -38,32 +38,32 @@ def register():
             "Aqua",
             "阿克西斯教的奇迹与负债",
             "Miracles and Debts of the Axis Church",
-            "所有城市 +15% [ICON_Faith] 信仰值、-5% [ICON_Science] 科技值。拥有淡水来源的城市 +2 [ICON_Housing] 住房与 +1 [ICON_Amenities] 宜居度；建造水渠与浴场时 +50% [ICON_Production] 生产力。开局在首都免费获得专属宗教伟人“赛西莉”以快速创立阿克西斯教。所有陆地与海军军事单位每回合额外消耗 1 [ICON_Gold] 金币维护费；国库赤字会自动转入债务账本并垫平国库，负债期间所有城市 -2 [ICON_Amenities] 宜居度、所有军事单位 -3 [ICON_Strength] 战斗力，每回合正收入的 50% 自动用于还债。解锁特色区域“阿克西斯教团总部”及 3 项专属城市项目。",
-            "+15% [ICON_Faith] Faith and -5% [ICON_Science] Science in all cities. Cities with fresh water gain +2 [ICON_Housing] Housing and +1 [ICON_Amenities] Amenity; +50% [ICON_Production] Production toward Aqueducts and Baths. Starts with the unique Great Prophet Cecily in the Capital to found Axis Church. Land and naval military units cost +1 [ICON_Gold] Gold maintenance per turn; deficits move to a debt ledger (while in debt, -2 [ICON_Amenities] Amenities and -3 [ICON_Strength] Combat Strength; 50% of positive income auto-repays debt). Unlocks Axis Church Headquarters and 3 unique city projects.",
+            "所有城市 +15% [ICON_Faith] 信仰值、-5% [ICON_Science] 科技值。拥有淡水来源的城市 +2 [ICON_Housing] 住房与 +1 [ICON_Amenities] 宜居度；建造水渠与浴场时 +50% [ICON_Production] 生产力。开局在首都免费获得专属宗教伟人“赛西莉”以快速创立阿克西斯教。所有陆地与海军军事单位每回合额外消耗 1 [ICON_Gold] 金币维护费；国库赤字会自动转入债务账本并垫平国库，负债期间所有城市 -2 [ICON_Amenities] 宜居度、所有军事单位 -3 [ICON_Strength] 战斗力，每回合正收入的 50% 自动用于还债。[NEWLINE]阿克西斯教团总部替代圣地。解锁 3 项专属城市项目。",
+            "+15% [ICON_Faith] Faith and -5% [ICON_Science] Science in all cities. Cities with fresh water gain +2 [ICON_Housing] Housing and +1 [ICON_Amenities] Amenity; +50% [ICON_Production] Production toward Aqueducts and Baths. Starts with the unique Great Prophet Cecily in the Capital to found Axis Church. Land and naval military units cost +1 [ICON_Gold] Gold maintenance per turn; deficits move to a debt ledger (while in debt, -2 [ICON_Amenities] Amenities and -3 [ICON_Strength] Combat Strength; 50% of positive income auto-repays debt).[NEWLINE]Axis Church Headquarters replaces the Holy Site. Unlocks 3 unique city projects.",
         ),
         (
             "惠惠",
             "Megumin",
             "吾名惠惠！",
             "My Name Is Megumin!",
-            "开局免费解锁 10 项魔法与爆裂科技（占星术、写作、砌砖、军事工程学、攻城术、火药、弹道学、化学、核裂变、火箭技术）；建立首都时免费获得唯一特色单位“豆之助”。所有城市 -5% [ICON_Science] 科技值，+1 [ICON_Culture] 文化值，每回合 +3 忠诚度。可在市中心建造特色建筑“爆裂魔法阵”，每回合恢复 1 点爆裂魔力（上限 1，每日一发；射程 12/24/30，咏唱超载最高 36，半径 3 格）。",
-            "Starts with 10 magic and explosive technologies unlocked (Astrology, Writing, Masonry, Military Engineering, Siege Tactics, Gunpowder, Ballistics, Chemistry, Nuclear Fission, Rocketry) and spawns the unique unit Chomusuke upon founding your [ICON_Capital] Capital. -5% [ICON_Science] Science, +1 [ICON_Culture] Culture, and +3 Loyalty per turn in all cities. Build the Explosion Magic Circle to cast Explosion Magic once per turn (range 12/24/30, up to 36 with Chant Overcharge, 3-tile radius).",
+            "开局免费解锁 10 项魔法与爆裂科技（占星术、写作、砌砖、军事工程学、攻城术、火药、弹道学、化学、核裂变、火箭技术）；建立首都时免费获得唯一特色单位“豆之助”。所有城市 -5% [ICON_Science] 科技值，+1 [ICON_Culture] 文化值，每回合 +3 忠诚度。[NEWLINE]市中心可额外建造“爆裂魔法阵”，每回合恢复 1 点爆裂魔力（上限 1，每日一发；射程 12/24/30，咏唱超载最高 36，半径 3 格）。",
+            "Starts with 10 magic and explosive technologies unlocked (Astrology, Writing, Masonry, Military Engineering, Siege Tactics, Gunpowder, Ballistics, Chemistry, Nuclear Fission, Rocketry) and spawns the unique unit Chomusuke upon founding your [ICON_Capital] Capital. -5% [ICON_Science] Science, +1 [ICON_Culture] Culture, and +3 Loyalty per turn in all cities.[NEWLINE]Build the Explosion Magic Circle in the City Center to cast Explosion Magic once per turn (range 12/24/30, up to 36 with Chant Overcharge, 3-tile radius).",
         ),
         (
             "达克尼斯",
             "Darkness",
             "拉拉蒂娜的受虐美学",
             "Lalatina's Aesthetics of Masochism",
-            "所有近战与重骑兵单位进攻时 -6 [ICON_Strength] 战斗力，防御时 +15 [ICON_Strength] 战斗力；上述单位每次在防御战斗中受到伤害时，立即为帝国提供 +4 [ICON_Culture] 文化值与 +4 [ICON_Faith] 信仰值（无每回合上限）。拥有军营或市政广场的城市 +20% [ICON_Gold] 金币，且每回合提供 +2 外交支持。处于被宣战的防御战争期间，所有城市 +20% [ICON_Production] 生产力，帝国厌战情绪累积 -50%。解锁特色单位“达斯提尼斯十字骑士”及 1 项专属城市项目。",
-            "Melee and heavy cavalry units suffer -6 [ICON_Strength] Combat Strength when attacking, but gain +15 [ICON_Strength] Combat Strength when defending. Whenever one of these units takes damage while defending, immediately gain +4 [ICON_Culture] Culture and +4 [ICON_Faith] Faith (no per-turn limit). Cities with an Encampment or Government Plaza gain +20% [ICON_Gold] Gold and +2 Diplomatic Favor per turn. During a defensive war, all cities receive +20% [ICON_Production] Production and war weariness is reduced by 50%. Unlocks the Dustiness Crusader unique unit and 1 unique city project.",
+            "所有近战与重骑兵单位进攻时 -6 [ICON_Strength] 战斗力，防御时 +15 [ICON_Strength] 战斗力；上述单位每次在防御战斗中受到伤害时，立即为帝国提供 +4 [ICON_Culture] 文化值与 +4 [ICON_Faith] 信仰值（无每回合上限）。拥有冒险者公会、军营或市政广场的城市 +20% [ICON_Gold] 金币，且每回合提供 +2 外交支持。处于被宣战的防御战争期间，所有城市 +20% [ICON_Production] 生产力，帝国厌战情绪累积 -50%。[NEWLINE]达斯提尼斯十字骑士替代披甲战士。解锁专属项目“达斯提尼斯家的慈善与宴会”。",
+            "Melee and heavy cavalry units suffer -6 [ICON_Strength] Combat Strength when attacking, but gain +15 [ICON_Strength] Combat Strength when defending. Whenever one of these units takes damage while defending, immediately gain +4 [ICON_Culture] Culture and +4 [ICON_Faith] Faith (no per-turn limit). Cities with an Adventurers Guild, Encampment or Government Plaza gain +20% [ICON_Gold] Gold and +2 Diplomatic Favor per turn. During a defensive war, all cities receive +20% [ICON_Production] Production and war weariness is reduced by 50%.[NEWLINE]The Dustiness Crusader replaces the Man-At-Arms. Unlocks the House Dustiness Charity Banquet project.",
         ),
         (
             "佐藤和真",
             "Kazuma Satou",
             "性别平等的鬼畜冒险者",
             "The Adventurer Who Believes in Gender Equality",
-            "踩踏部落村庄额外获得 +50 [ICON_Gold] 金币；每回合开始有 5% 概率触发“超绝幸运值”日常事件（随机横财、尤里卡或鼓舞）；间谍自动获得窃取与欺诈加成。所有城市 +20% [ICON_Gold] 金币；所有商业中心 +2 [ICON_Gold] 金币，所有剧院广场 +2 [ICON_Culture] 文化值；每条国际 [ICON_TradeRoute] 贸易路线额外提供 +3 [ICON_Gold] 金币与 +3 [ICON_Science] 科技值。用 [ICON_Gold] 金币购买单位、建筑与单元格的费用 -20%，所有 [ICON_GreatPerson] 伟人点数获取 -10%，侦察与近战单位 +1 [ICON_Movement] 移动力。己方军事单位每回合开始时自动回复 5 点生命值。[ICON_Capital] 首都 +15% [ICON_Production] 生产力、-1 [ICON_Amenities] 宜居度；和平时期所有城市 +10% [ICON_Gold] 金币与 +10% [ICON_Culture] 文化值，主动向主要文明宣战后 8 回合内全帝国城市 -1 [ICON_Amenities] 宜居度。解锁特色建筑“和真的豪宅”、特色改良“梦魔咖啡厅”及 1 项专属城市项目。",
-            "Clearing Tribal Villages grants an extra +50 [ICON_Gold] Gold; 5% chance each turn to trigger a Luck Stat windfall (50–150 Gold, Eureka, or Inspiration); Spies gain theft and deception bonuses. +20% [ICON_Gold] Gold in all cities; +2 [ICON_Gold] Gold to all Commercial Hubs and +2 [ICON_Culture] Culture to all Theater Squares; international [ICON_TradeRoute] Trade Routes provide +3 [ICON_Gold] Gold and +3 [ICON_Science] Science. -20% [ICON_Gold] Gold purchase cost for units, buildings, and tiles, -10% [ICON_GreatPerson] Great Person points, and +1 [ICON_Movement] Movement for recon and melee units. Military units heal 5 HP at the start of every turn. [ICON_Capital] Capital gains +15% [ICON_Production] Production and -1 [ICON_Amenities] Amenity; all cities gain +10% [ICON_Gold] Gold and +10% [ICON_Culture] Culture while at peace, while declaring war on a major civilization imposes -1 [ICON_Amenities] Amenity in all cities for 8 turns. Unlocks Kazuma's Mansion, Succubus Cafe, and 1 unique city project.",
+            "踩踏部落村庄额外获得 +50 [ICON_Gold] 金币；每回合开始有 5% 概率触发“超绝幸运值”日常事件（随机横财、尤里卡或鼓舞）；间谍自动获得窃取与欺诈加成。所有城市 +20% [ICON_Gold] 金币；所有商业中心 +2 [ICON_Gold] 金币，所有剧院广场 +2 [ICON_Culture] 文化值；每条国际 [ICON_TradeRoute] 贸易路线额外提供 +3 [ICON_Gold] 金币与 +3 [ICON_Science] 科技值。用 [ICON_Gold] 金币购买单位、建筑与单元格的费用 -20%，所有 [ICON_GreatPerson] 伟人点数获取 -10%，侦察与近战单位 +1 [ICON_Movement] 移动力。己方军事单位每回合开始时自动回复 5 点生命值。[ICON_Capital] 首都 +15% [ICON_Production] 生产力、-1 [ICON_Amenities] 宜居度；和平时期所有城市 +10% [ICON_Gold] 金币与 +10% [ICON_Culture] 文化值，主动向主要文明宣战后 8 回合内全帝国城市 -1 [ICON_Amenities] 宜居度。[NEWLINE]和真的豪宅替代市场。解锁改良设施“梦魔咖啡厅”和城市项目“绝世神偷特训”。",
+            "Clearing Tribal Villages grants an extra +50 [ICON_Gold] Gold; 5% chance each turn to trigger a Luck Stat windfall (50–150 Gold, Eureka, or Inspiration); Spies gain theft and deception bonuses. +20% [ICON_Gold] Gold in all cities; +2 [ICON_Gold] Gold to all Commercial Hubs and +2 [ICON_Culture] Culture to all Theater Squares; international [ICON_TradeRoute] Trade Routes provide +3 [ICON_Gold] Gold and +3 [ICON_Science] Science. -20% [ICON_Gold] Gold purchase cost for units, buildings, and tiles, -10% [ICON_GreatPerson] Great Person points, and +1 [ICON_Movement] Movement for recon and melee units. Military units heal 5 HP at the start of every turn. [ICON_Capital] Capital gains +15% [ICON_Production] Production and -1 [ICON_Amenities] Amenity; all cities gain +10% [ICON_Gold] Gold and +10% [ICON_Culture] Culture while at peace, while declaring war on a major civilization imposes -1 [ICON_Amenities] Amenity in all cities for 8 turns.[NEWLINE]Kazuma's Mansion replaces the Market. Unlocks the Succubus Cafe improvement and the Master Thief Training project.",
         ),
     ]
     introductions = [
@@ -479,6 +479,18 @@ def register():
         Gender="F",
         ActionCharges=0,
     )
+    mana = "RESOURCE_KS_MANA"
+    kind(mana, "RESOURCE")
+    row(
+        "Resources",
+        ResourceType=mana,
+        Name=loc(mana + "_NAME", "爆裂魔力", "Explosion Mana"),
+        ResourceClassType="RESOURCECLASS_STRATEGIC",
+        LakeEligible=0,
+    )
+    row("Resource_Consumption", ResourceType=mana, Accumulate=1, StockpileCap=1)
+    icon(mana, "RESOURCES", 14)
+    E.SubElement(db.defs, "Row", Name=mana, Atlas="ICON_ATLAS_FONT_ICON_BASELINE_6", Index="69")
     kind(circle, "BUILDING")
     icon(circle, "BUILDINGS", 0)
     row(

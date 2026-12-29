@@ -20,16 +20,17 @@ def register():
         "YUNYUN_SOLO": "SCIENCE%:20",
         "ERIS_DEVOTION": "FAITH%:100",
         "VANIR_VIS": "",
-        "IRIS_IDOL": "CULTURE%:10",
+        "IRIS_IDOL": "CULTURE%:5",
+        "IRIS_PRESSURE": "L:-2",
         "CHRIS_SPY_CAP": "",
         "LUNA_GUILD": "GOLD:2 A:1",
-        "LUNA_EMPIRE": "GOLD%:15 PRODUCTION%:15 CULTURE%:15",
+        "LUNA_EMPIRE": "GOLD%:5 PRODUCTION%:5 CULTURE%:5",
         "LUNA_NO_WW": "PRODUCTION%:20 GOLD%:20",
         "MANSION_CAP": "",
         "AXIS_NUISANCE": "",
     }
     for i in range(1, 6):
-        effects["FRIEND" + str(i)] = f"PRODUCTION%:{8 * i} SCIENCE%:{8 * i} CULTURE%:{8 * i}"
+        effects["FRIEND" + str(i)] = f"PRODUCTION%:{4 * i} SCIENCE%:{4 * i} CULTURE%:{4 * i}"
         effects["AXIS_HQ_" + str(i)] = ""
     for code, cn, en, vals, tour in [
         (
@@ -239,7 +240,7 @@ def register():
             "KS_WIZ_AURA_DEF",
             "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
             def_only,
-            {"Amount": 10},
+            {"Amount": 5},
         ),
         (
             "ABILITY_KS_EXCALIBUR",
@@ -326,6 +327,18 @@ def register():
             {"Amount": 16},
         ),
     ]:
+        if ab.startswith("ABILITY_KS_CHOMUSUKE_STR_"):
+            amount = args["Amount"]
+            row(
+                "ModifierStrings",
+                ModifierId=mid,
+                Context="Preview",
+                Text=loc(
+                    mid + "_PREVIEW",
+                    f"+{amount} [ICON_Strength] 魔力吞噬",
+                    f"+{amount} [ICON_Strength] Soul Devouring",
+                ),
+            )
         kind(ab, "ABILITY")
         row(
             "UnitAbilities",

@@ -1,5 +1,7 @@
 include("KS_Rules")
+include("KS_Explosion")
 local F=KS
+local pending
 local layer=UILens.CreateLensLayerHash('Hex_Coloring_Attack')
 local selected=nil
 local targets={}
@@ -7,61 +9,43 @@ local function cancel()
   if selected then UILens.ClearLayerHexes(layer);UILens.ToggleLayerOff(layer) end
   selected=nil;targets={}
 end
-local function findCircleCity(p)
-  local circleIdx=GameInfo.Buildings.BUILDING_EXPLOSION_CIRCLE.Index
-  local fallback=nil
-  for _,c in p:GetCities():Members() do
-    local b=c:GetBuildings()
-    if b:HasBuilding(circleIdx) then
-      if not b:IsPillaged(circleIdx) and F.prop(c,'CITY_EXHAUSTED_TURNS')==0 then return c end
-      fallback=fallback or c
-    end
+local actions
+local function showCast(show)
+  if show and not actions then
+    actions=ContextPtr:LookUpControl('/InGame/CityPanel/ActionStack')
+    if not actions then return end
+    Controls.Cast:ChangeParent(actions)
+    Controls.CastIcon:SetIcon('ICON_BUILDING_EXPLOSION_CIRCLE')
   end
-  return fallback
+  if not actions or Controls.Cast:IsHidden()==(not show) then return end
+  Controls.Cast:SetHide(not show)
+  actions:CalculateSize()
+  actions:GetParent():ReprocessAnchoring()
+  actions:GetParent():GetParent():CalculateSize()
+  actions:GetParent():GetParent():ReprocessAnchoring()
 end
 local function update()
   cancel()
-  Controls.Cast:SetHide(true)
-  Controls.ManaBar:SetHide(true)
   local id=Game.GetLocalPlayer()
-  -- InGame loads additional UI contexts hidden, independently of child controls.
   local active=id>=0 and F.role(id)=='MEGUMIN'
   ContextPtr:SetHide(not active)
-  if not active then return end
+  local c=active and UI.GetHeadSelectedCity()
+  if not c or c:GetOwner()~=id then showCast(false); return end
+  showCast(true)
   local p=Players[id]
-  if not p or not p.GetCities then return end
-  local mana=p:GetProperty('KS_MANA')
-  if mana==nil then mana=1 end
+  local mana=F.manaAmount(p)
   local pcd=F.prop(p,'MEGUMIN_EXPLOSION_CD')
-  local circleCity=findCircleCity(p)
-  Controls.ManaBar:SetText(pcd>0 and Locale.Lookup('LOC_KS_MANA_BAR_CD',mana,pcd) or Locale.Lookup('LOC_KS_MANA_BAR',mana))
-  Controls.ManaBar:SetToolTipString(Locale.Lookup(circleCity and 'LOC_KS_MANA_TIP_READY' or 'LOC_KS_MANA_TIP_BUILD'))
-  Controls.ManaBar:SetHide(false)
-
-  local c=UI.GetHeadSelectedCity()
   local circleIdx=GameInfo.Buildings.BUILDING_EXPLOSION_CIRCLE.Index
-  if not c or c:GetOwner()~=id then return end
   local buildings=c:GetBuildings()
   local blocked
   if not buildings:HasBuilding(circleIdx) then blocked='LOC_KS_CAST_BUILD'
   elseif buildings:IsPillaged(circleIdx) then blocked='LOC_KS_CAST_REPAIR' end
   local cd=math.max(pcd,F.prop(c,'CITY_EXHAUSTED_TURNS'))
-  Controls.Cast:SetText(Locale.Lookup('LOC_KS_CAST',mana,cd))
-  Controls.Cast:SetDisabled(blocked~=nil or cd>0 or mana<1)
-  Controls.Cast:SetToolTipString(Locale.Lookup(blocked or 'LOC_KS_AIM'))
-  Controls.Cast:SetHide(false)
-end
-local function onManaClick()
-  local id=Game.GetLocalPlayer()
-  if id<0 or F.role(id)~='MEGUMIN' then return end
-  local c=findCircleCity(Players[id])
-  if c then
-    UI.SelectCity(c)
-    UI.LookAtPlot(c:GetX(),c:GetY())
-    update()
-  end
+  Controls.Cast:SetDisabled(pending~=nil or blocked~=nil or cd>0 or mana<1)
+  Controls.Cast:SetToolTipString(Locale.Lookup('LOC_KS_CAST',mana,cd)..'[NEWLINE]'..Locale.Lookup(blocked or 'LOC_KS_AIM'))
 end
 local function aim()
+  if pending then return end
   if selected then update();return end
   local c=UI.GetHeadSelectedCity()
   if not c then return end
@@ -74,7 +58,61 @@ local function aim()
   end)
   UILens.ToggleLayerOn(layer)
   UILens.SetLayerHexesColoredArea(layer,p:GetID(),tiles,UI.GetColorValue(0.9,0.28,0.1,0.45))
-  Controls.Cast:SetText(Locale.Lookup('LOC_KS_CANCEL'))
+  Controls.Cast:SetToolTipString(Locale.Lookup('LOC_KS_CANCEL'))
+end
+local function stopEffect()
+  if pending then
+    pending=nil
+    ContextPtr:ClearUpdate()
+    if Controls.Explosion then Controls.Explosion:SetHide(true) end
+  end
+end
+local function draw(key,x,y,w,h,alpha)
+  local sprite=Controls[key]
+  local hidden=alpha<=0 or w<1 or h<1
+  sprite:SetHide(hidden)
+  if hidden then return end
+  sprite:SetOffsetVal(math.floor(x),math.floor(y))
+  sprite:SetSizeVal(math.floor(w),math.floor(h))
+  sprite:SetAlpha(alpha)
+  sprite:ReprocessAnchoring()
+end
+local function impact()
+  if not pending or not pending.args then return end
+  local args=pending.args
+  pending.args=nil
+  UI.RequestPlayerOperation(pending.player,PlayerOperations.EXECUTE_SCRIPT,args)
+end
+local function advance(dt)
+  if not pending then return end
+  if Game.GetLocalPlayer()~=pending.player then stopEffect();return end
+  pending.time=pending.time+dt
+  if pending.time>=F.impactTime then impact() end
+  if not pending then return end
+  local ok,err=pcall(F.explosionFrame,pending.time,draw)
+  if not ok then
+    print('[KonoSuba] Spell effect failed: '..tostring(err))
+    impact()
+  end
+  if not ok or pending.time>=F.effectDuration then stopEffect();update() end
+end
+local function positionEffect(args)
+  UI.LookAtPlot(args.TargetX,args.TargetY)
+  local x,y,z=UI.GridToWorld(args.TargetX,args.TargetY)
+  Controls.Explosion:SetWorldPositionVal(x,y,z)
+  Controls.Explosion:SetHide(false)
+  ContextPtr:SetUpdate(advance)
+end
+local function startEffect(args)
+  pending={player=Game.GetLocalPlayer(),args=args,time=0}
+  Controls.Cast:SetDisabled(true)
+  if not Controls.Explosion then impact(); stopEffect(); update(); return end
+  local ok,err=pcall(positionEffect,args)
+  if not ok then
+    print('[KonoSuba] Spell positioning failed: '..tostring(err))
+    impact(); stopEffect(); update(); return
+  end
+  advance(0)
 end
 local function input(msg)
   if not selected then return false end
@@ -86,8 +124,7 @@ local function input(msg)
       local q=Map.GetPlotByIndex(i)
       local args={OnStart='MeguminCastExplosion',CityID=selected,TargetX=q:GetX(),TargetY=q:GetY()}
       cancel()
-      Controls.Cast:SetDisabled(true)
-      UI.RequestPlayerOperation(Game.GetLocalPlayer(),PlayerOperations.EXECUTE_SCRIPT,args)
+      startEffect(args)
       return true
     end
   end
@@ -101,11 +138,10 @@ local function init()
       end
     end
   end
-  Controls.ManaBar:RegisterCallback(Mouse.eLClick, onManaClick)
   Controls.Cast:RegisterCallback(Mouse.eLClick, aim)
   ContextPtr:SetInputHandler(input, true)
   Events.LoadScreenClose.Add(update)
-  Events.LocalPlayerChanged.Add(update)
+  Events.LocalPlayerChanged.Add(function() stopEffect();update() end)
   Events.CitySelectionChanged.Add(update)
   Events.InterfaceModeChanged.Add(function()
     if not selected then update() end
@@ -117,7 +153,7 @@ local function init()
     if pID == Game.GetLocalPlayer() then update() end
   end)
   Events.LocalPlayerTurnBegin.Add(update)
-  Events.LocalPlayerTurnEnd.Add(cancel)
+  Events.LocalPlayerTurnEnd.Add(function() stopEffect();cancel() end)
   Events.GameCoreEventPublishComplete.Add(function()
     if not selected then update() end
   end)

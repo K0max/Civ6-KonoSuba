@@ -5,6 +5,29 @@ local function governed(p,k,i)
     if F.prop(city,key)>0 then return city end
   end
 end
+-- Resolve all sources together so overlapping auras cannot stack or cancel each other.
+function F.irisPressure()
+  local majors,sources={},{}
+  for _,p in ipairs(PlayerManager.GetAliveMajors()) do
+    local id=p:GetID()
+    majors[id]=true
+    if F.role(id) then sources[id]=governed(p,'IRIS',5) end
+  end
+  -- Check former targets too, including cities returned to a city-state.
+  for _,p in ipairs(PlayerManager.GetAlive()) do
+    local id=p:GetID()
+    for _,city in p:GetCities():Members() do
+      local affected=false
+      if majors[id] then
+        for owner,source in pairs(sources) do
+          if owner~=id and F.distance(source,city)<=6 then affected=true; break end
+        end
+      end
+      F.toggle(city,'IRIS_PRESSURE',affected)
+    end
+  end
+end
+F.on(Events.TurnBegin,'iris_pressure',F.irisPressure)
 local function grantRandomBoost(p)
   if p.GetTechs then
     local techs=p:GetTechs()
@@ -32,12 +55,12 @@ local function grantRandomBoost(p)
     end
   end
 end
-function F.broker(p,c)
+function F.broker(p,c,wonder)
   local shop=governed(p,'VANIR',5)
   if shop and shop:GetID()==c:GetID() then
-    F.give(p,'GOLD',400)
-    p:GetGreatPeoplePoints():ChangePointsTotal(GameInfo.GreatPersonClasses.GREAT_PERSON_CLASS_MERCHANT.Index,25)
-    F.safe('vanir_boost',grantRandomBoost,p)
+    F.give(p,'GOLD',wonder and 200 or 50)
+    p:GetGreatPeoplePoints():ChangePointsTotal(GameInfo.GreatPersonClasses.GREAT_PERSON_CLASS_MERCHANT.Index,wonder and 15 or 5)
+    if wonder then F.safe('vanir_boost',grantRandomBoost,p) end
   end
 end
 F.on(Events.CityProductionCompleted,'building',function(id,cid,order,index,canceled)
@@ -50,7 +73,7 @@ F.on(Events.CityProductionCompleted,'building',function(id,cid,order,index,cance
   local wonder=b.IsWonder==true or b.IsWonder==1
   local t=b.BuildingType
   if role=='MEGUMIN' and t=='BUILDING_EXPLOSION_CIRCLE' then F.arrayBuilt(Players[id]) end
-  if wonder then F.broker(Players[id],c) end
+  if wonder then F.broker(Players[id],c,true) end
 end)
 local function setAbility(u,key,on)
   local a=u:GetAbility()
@@ -81,14 +104,14 @@ function F.council(p)
       end
     end
   end
-  -- Wiz base: +2 Culture per non-internal building in Wiz's city
+  -- Wiz base: +1 Culture per non-internal building in Wiz's city
   local wizBase=governed(p,'WIZ',0)
   if wizBase then
     local n=0
     for b in GameInfo.Buildings() do
       if b.InternalOnly~=1 and b.InternalOnly~=true and wizBase:GetBuildings():HasBuilding(b.Index) then n=n+1 end
     end
-    if n>0 then F.give(p,'CULTURE',2*n) end
+    if n>0 then F.give(p,'CULTURE',math.min(n,8)) end
   end
   -- Wiz R1 (Ice Barrier: 10 HP + -1 Move) & Luna L2 (Blacklist: -1 Move & -3 Str) & Vanir R2 (-3 Str)
   local frosted,weakened={},{}
@@ -123,7 +146,7 @@ function F.council(p)
       end
     end
   end
-  -- Wiz R2: +25 defense HP to city even under siege, +10 HP to friendly units within 1 tile
+  -- Wiz R2: +10 defense HP to city even under siege, +10 HP to friendly units within 1 tile
   local undying=governed(p,'WIZ',4)
   if undying then
     local d=F.center(undying)
@@ -131,7 +154,7 @@ function F.council(p)
       for _,dt in ipairs({DefenseTypes.DISTRICT_OUTER,DefenseTypes.DISTRICT_GARRISON}) do
         if dt then
           local dmg=d:GetDamage(dt) or 0
-          if dmg>0 then d:SetDamage(dt,math.max(0,dmg-25)) end
+          if dmg>0 then d:SetDamage(dt,math.max(0,dmg-10)) end
         end
       end
     end
@@ -141,7 +164,7 @@ function F.council(p)
       end
     end
   end
-  -- Wiz ultimate (+10 def within 3 tiles), Yunyun ultimate (+7 ranged/siege within 2 tiles), Chris R2 (+1 Move in territory)
+  -- Wiz ultimate (+5 def within 3 tiles), Yunyun ultimate (+7 ranged/siege within 2 tiles), Chris R2 (+1 Move in territory)
   local lichCity=governed(p,'WIZ',5)
   local wizDef=lichCity and F.defending and F.defending(p)
   local lightCity=governed(p,'YUNYUN',5)
@@ -155,7 +178,7 @@ function F.council(p)
     local q=erisZone and Map.GetPlot(u:GetX(),u:GetY())
     setAbility(u,'ABILITY_KS_ERIS_SPEED',q~=nil and erisZone[q:GetIndex()]==true)
   end
-  -- Vanir base (+1 Diplo Vis), Chris L2 (+1 Spy Cap), Iris ultimate (+10% Culture other cities), Luna base/ultimate
+  -- Vanir base (+1 Diplo Vis), Chris L2 (+1 Spy Cap), Iris ultimate (+5% Culture other cities), Luna base/ultimate
   local vanirBase=governed(p,'VANIR',0)
   local chrisCap=governed(p,'CHRIS',2)
   local irisIdol=governed(p,'IRIS',5)
@@ -186,8 +209,8 @@ function F.council(p)
     local active=erisCity and cid==erisCity:GetID() and erisRel and c.GetReligion and c:GetReligion():GetMajorityReligion()==erisRel
     F.toggle(c,'ERIS_DEVOTION',active)
   end
-  -- Luna ultimate: +3 Diplomatic Favor per turn
-  if lunaUlt then F.give(p,'FAVOR',3) end
+  -- Luna ultimate: +1 Diplomatic Favor per turn
+  if lunaUlt then F.give(p,'FAVOR',1) end
   -- Luna R1: +2 Gold & +2 Culture per surplus Amenity
   local lunaDesk=governed(p,'LUNA',3)
   if lunaDesk and lunaDesk.GetGrowth then
@@ -204,15 +227,16 @@ function F.council(p)
     end
     if cnt>0 then F.give(p,'SCIENCE',2*cnt); F.give(p,'FAITH',2*cnt) end
   end
-  -- Vanir R1: +15 Gold & +5 Culture per negative Amenity, +8 Gold per war weariness
+  -- Vanir R1: cap both Amenity deficits and empire-wide war weariness
   local market=governed(p,'VANIR',3)
   if market then
     local g=market:GetGrowth()
     local shortage=math.max(0,g:GetAmenitiesNeeded()-g:GetAmenities())
     local war=0
     for _,c in p:GetCities():Members() do war=war+math.abs(c:GetGrowth():GetAmenitiesLostFromWarWeariness()) end
-    F.give(p,'GOLD',15*shortage+8*war)
-    F.give(p,'CULTURE',5*shortage)
+    shortage=math.min(3,shortage)
+    F.give(p,'GOLD',6*shortage+2*math.min(5,war))
+    F.give(p,'CULTURE',2*shortage)
   end
   local sage=governed(p,'YUNYUN',3)
   local envoy=governed(p,'IRIS',2)
@@ -237,7 +261,8 @@ function F.council(p)
   end
   if envoy then
     for _,minor in ipairs(PlayerManager.GetAliveMinors()) do if minor:GetInfluence():GetSuzerain()==p:GetID() then allies=allies+1 end end
-    F.give(p,'SCIENCE',4*allies);F.give(p,'CULTURE',4*allies);F.give(p,'GOLD',4*allies)
+    local reward=2*math.min(5,allies)
+    F.give(p,'SCIENCE',reward);F.give(p,'CULTURE',reward);F.give(p,'GOLD',reward)
   end
   -- Relic Wiz's Magical Junk: -20% building maintenance in the city holding it (refunded as Gold)
   local wizJunk=GameInfo.Buildings.BUILDING_KS_RELIC_WIZ_JUNK and GameInfo.Buildings.BUILDING_KS_RELIC_WIZ_JUNK.Index

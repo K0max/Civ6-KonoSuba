@@ -16,9 +16,17 @@ class TargetTest(unittest.TestCase):
             for file in (
                 Path(__file__).with_name("test_target.lua"),
                 src / "KS_Rules.lua",
+                src / "KS_Explosion.lua",
                 src / "KS_Target.lua",
             ):
                 lua.execute(file.read_text("utf-8-sig"))
+            from konosuba.spell_art import add_spell
+
+            context = ET.Element("Context")
+            add_spell(src, context)
+            for control in context.iter():
+                if control.get("ID"):
+                    lua.globals().addSprite(control.get("ID"))
             lua.globals().testTarget()
 
     def test_district_art(self):

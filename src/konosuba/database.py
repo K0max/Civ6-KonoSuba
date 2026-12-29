@@ -63,6 +63,21 @@ def check_governors(db, src):
             if node not in nodes or not parents or not parents <= reachable:
                 raise ValueError(f"Unreachable promotion: {node}")
             reachable.add(node)
+    # Native foreign pressure also reaches city-states. Iris uses a filtered city effect.
+    pressure = db.execute("""
+        SELECT GovernorPromotionType FROM GovernorPromotionModifiers
+        JOIN Modifiers USING(ModifierId)
+        WHERE ModifierId LIKE 'KS_GOVERNOR_%' AND ModifierType LIKE '%IDENTITY_PRESSURE'
+    """).fetchall()
+    penalty = db.execute("""
+        SELECT CAST(Value AS INTEGER) FROM BuildingModifiers
+        JOIN Modifiers USING(ModifierId) JOIN ModifierArguments USING(ModifierId)
+        WHERE BuildingType='BUILDING_KS_IRIS_PRESSURE'
+          AND ModifierType='MODIFIER_SINGLE_CITY_ADJUST_IDENTITY_PER_TURN'
+          AND Name='Amount'
+    """).fetchall()
+    if pressure or penalty != [(-2,)]:
+        raise ValueError(f"Unexpected governor loyalty effects: {pressure}, {penalty}")
     markers = dict(
         db.execute("""SELECT GovernorPromotionType,Value FROM GovernorPromotionModifiers
         JOIN Modifiers USING(ModifierId) JOIN ModifierArguments USING(ModifierId)
@@ -155,7 +170,9 @@ def check(src=None):
             and not db.execute("select 1 from sqlite_master where name='Governors'").fetchone()
         ):
             schema = (xp / "Expansion2_Schema.sql").read_text(encoding="utf-8-sig")
-            for statement in re.findall(r'CREATE TABLE "Governor[^;]+;', schema):
+            for statement in re.findall(
+                r'CREATE TABLE "(?:Governor|Resource_Consumption")[^;]+;', schema
+            ):
                 db.execute(statement)
             for kind in ["KIND_GOVERNOR", "KIND_GOVERNOR_PROMOTION"]:
                 db.execute("insert or ignore into Kinds (Kind) values (?)", (kind,))
@@ -198,6 +215,13 @@ def check(src=None):
                     )
                 )
             else:
+                mana = db.execute("""
+                    SELECT ResourceClassType, Frequency, SeaFrequency, Accumulate, StockpileCap
+                    FROM Resources JOIN Resource_Consumption USING(ResourceType)
+                    WHERE ResourceType='RESOURCE_KS_MANA'
+                """).fetchone()
+                if mana != ("RESOURCECLASS_STRATEGIC", 0, 0, 1, 1):
+                    raise ValueError(f"Unexpected mana resource settings: {mana}")
                 defense = dict(
                     db.execute("""SELECT DistrictType, printf('%d/%d/%d', HitPoints, ZOC, CityStrengthModifier)
                         FROM Districts WHERE DistrictType IN ('DISTRICT_ADVENTURERS_GUILD','DISTRICT_ENCAMPMENT')""")

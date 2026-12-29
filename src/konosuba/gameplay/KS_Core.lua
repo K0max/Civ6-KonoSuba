@@ -11,7 +11,7 @@ end
 function F.district(c,k)
   return c:GetDistricts():HasDistrict(GameInfo.Districts['DISTRICT_'..k].Index)
 end
-function F.center(c) return Players[c:GetOwner()]:GetDistricts():FindID(c:GetDistrictID()) end
+function F.center(c) return CityManager.GetDistrictAt(c:GetX(),c:GetY()) end
 function F.give(p,k,n)
   if k=='GOLD' then p:GetTreasury():ChangeGoldBalance(n)
   elseif k=='FAITH' then p:GetReligion():ChangeFaithBalance(n)
@@ -179,7 +179,7 @@ local function project(id,cid,index,building,x,y,canceled)
   local def=GameInfo.Projects[index]
   if not c or not def then return end
   local k=def.ProjectType:sub(9)
-  if k=='ENHANCE_DISTRICT_COMMERCIAL_HUB' then F.broker(p,c)
+  if k=='ENHANCE_DISTRICT_COMMERCIAL_HUB' then F.broker(p,c,false)
   elseif role=='AQUA' then F.tideProject(p,c,k)
   elseif role=='MEGUMIN' then
     if k=='MEGUMIN_CHANT' then p:SetProperty('MEGUMIN_EXPLOSION_CD',0); p:SetProperty('MEGUMIN_OVERCHARGE',true); F.mana(p)

@@ -42,19 +42,3 @@ def register():
         "Repair this city's Explosion Magic Circle first.",
     )
     loc("KS_CANCEL", "选取目标中 · 右键取消", "Selecting target · RMB to cancel")
-    loc("KS_MANA_BAR", "爆裂魔力 {1_Num}/1", "Explosion Mana {1_Num}/1")
-    loc(
-        "KS_MANA_BAR_CD",
-        "爆裂魔力 {1_Num}/1 · 冷却 {2_Num}",
-        "Explosion Mana {1_Num}/1 · CD {2_Num}",
-    )
-    loc(
-        "KS_MANA_TIP_READY",
-        "每日一发爆裂魔力（每回合恢复至 1）。点击此处快速选中拥有「爆裂魔法阵」的城市，再点击屏幕下方红色「爆裂魔法」按钮施放。",
-        "Daily Explosion Mana (restores to 1 each turn). Click to select a city with an Explosion Magic Circle, then click the red Explosion button at the bottom.",
-    )
-    loc(
-        "KS_MANA_TIP_BUILD",
-        "每日一发爆裂魔力（每回合恢复至 1）。尚未建成「爆裂魔法阵」：请先在任意城市的市中心建造「爆裂魔法阵」，选中该城后即可施放爆裂魔法。",
-        "Daily Explosion Mana (restores to 1 each turn). Build an Explosion Magic Circle in any City Center first, then select that city to cast Explosion Magic.",
-    )

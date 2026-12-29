@@ -1,4 +1,5 @@
 <Context Name="KonoSubaTarget">
-  <GridButton ID="ManaBar" Anchor="C,T" Offset="0,52" Size="230,30" Style="MainButtonSmall" Hidden="1"/>
-  <GridButton ID="Cast" Anchor="C,B" Offset="0,160" Size="290,46" Style="ButtonRed" Hidden="1"/>
+  <Button ID="Cast" Size="44,53" Texture="UnitPanel_ActionButton" Hidden="1">
+    <Image ID="CastIcon" Size="32,32" Offset="5,8" ConsumeMouse="0"/>
+  </Button>
 </Context>

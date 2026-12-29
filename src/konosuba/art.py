@@ -8,7 +8,7 @@ from xml.etree import ElementTree as E
 
 from PIL import Image, ImageDraw, ImageOps
 
-SIZES = (256, 128, 80, 64, 50, 45, 32, 22, 24, 30, 36, 44, 48, 55)
+SIZES = (256, 128, 80, 64, 50, 45, 32, 22, 24, 30, 36, 38, 44, 48, 55)
 # Coordinates in the supplied 367 x 669 PNGs, scaled for larger replacements.
 LEADERS = {
     "aqua": ("AQUA", 179, 121, 201),
@@ -253,6 +253,9 @@ def make_art(out, source):
             "UNIT_" + alias + "_PORTRAIT",
         )
     put(symbol("CIRCLE"), "BUILDING_EXPLOSION_CIRCLE")
+    circle_index = mapping["ICON_BUILDING_EXPLOSION_CIRCLE"]
+    mapping["ICON_RESOURCE_KS_MANA"] = circle_index
+    mapping["RESOURCE_KS_MANA"] = circle_index
     for k, alias in zip(
         ["SOAP", "SWORD", "LENS", "TOKEN", "GEAR", "MASK"],
         [
@@ -289,8 +292,12 @@ def make_art(out, source):
         rows = ((len(tiles) + 15) // 16) * 4
         atlas = Image.new("RGBA", (size * 4, size * rows))
         for i, tile in enumerate(tiles):
+            # ProductionPanel indents buildings by 8 px inside a 38 px icon slot.
+            production = i == circle_index and size == 38
+            width = 22 if production else size
             atlas.paste(
-                tile.resize((size, size), Image.Resampling.LANCZOS), (i % 4 * size, i // 4 * size)
+                tile.resize((width, width), Image.Resampling.LANCZOS),
+                (i % 4 * size, i // 4 * size + (size - width) // 2),
             )
         stem = f"Axel_Icons_{size}"
         names.append(stem)
@@ -300,6 +307,7 @@ def make_art(out, source):
             "Row",
             Name=ATLAS,
             IconSize=str(size),
+            Baseline="6" if size == 22 else "0",
             IconsPerRow="4",
             IconsPerColumn=str(rows),
             Filename=stem + ".dds",

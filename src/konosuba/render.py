@@ -81,6 +81,11 @@ def render(out: Path, *, include_media=True, custom_governors=True):
     xml("KS_Districts.dep", dep)
     # Only mount textures actually consumed by each UI context.
     runtime = [n for n in media if n.endswith(".dds")]
+    target = E.parse(Path(__file__).parent / "ui/KS_Target.xml").getroot()
+    if with_art:
+        from .spell_art import add_spell
+
+        runtime.extend(add_spell(out, target))
     files = set(media) | {"ArtDefs/Districts.artdef"}
     for phase in ("FrontEnd", "InGame"):
         root = E.SubElement(manifest, phase + "Actions")
@@ -114,14 +119,16 @@ def render(out: Path, *, include_media=True, custom_governors=True):
                 [
                     n
                     for n in runtime
-                    if "FALLBACK_NEUTRAL_" not in n and "Textures/Governors/" not in n
+                    if "FALLBACK_NEUTRAL_" not in n
+                    and "Textures/Governors/" not in n
+                    and "Textures/Spells/" not in n
                 ],
             )
         if phase == "InGame":
             action(
                 "ImportFiles",
                 ["KS_" + k + ".lua" for k in ["Rules", "Aqua", "Blast", "Council", "Battles"]]
-                + ["KS_Target.lua"]
+                + ["KS_Target.lua", "KS_Explosion.lua"]
                 + (["KS_Diplomacy.lua"] if media else [])
                 + [n for n in runtime if "KS_Setup_" not in n],
             )
@@ -144,6 +151,8 @@ def render(out: Path, *, include_media=True, custom_governors=True):
 
     for folder in ("gameplay", "ui"):
         for source in (Path(__file__).parent / folder).iterdir():
-            if source.name in files:
+            if source.name == "KS_Target.xml":
+                xml(source.name, target)
+            elif source.name in files:
                 copyfile(source, out / source.name)
     return ["konosuba.modinfo", *sorted(files)]

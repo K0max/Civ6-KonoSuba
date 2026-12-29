@@ -81,6 +81,10 @@ def validate(src):
             }
             if phase == "InGameActions":
                 required.update(n for n in files if n.startswith("Textures/Governors/"))
+                anchor = ET.parse(src / "KS_Target.xml").find("./WorldAnchor[@ID='Explosion']")
+                if anchor is None:
+                    raise ValueError("Missing spell anchor")
+                required.update("Textures/Spells/" + image.attrib["Texture"] for image in anchor)
             if not required <= imported or any(n.endswith((".xlp", ".artdef")) for n in imported):
                 raise ValueError(phase)
         for xlp in (src / "XLPs").glob("*.xlp"):

@@ -37,22 +37,26 @@ function c:GetOwner() return 0 end
 local function registry()
   return setmetatable({},{__index=function(_,k) return {Index=k} end,__call=function() return ipairs({}) end})
 end
-GameInfo={GameSpeeds={{CostMultiplier=100}},Units=registry(),Buildings=registry(),Districts=registry(),Technologies=registry(),Civics=registry(),Yields=registry(),Projects={}}
+GameInfo={Resources=registry(),GameSpeeds={{CostMultiplier=100}},Units=registry(),Buildings=registry(),Districts=registry(),Technologies=registry(),Civics=registry(),Yields=registry(),Projects={}}
 GameConfiguration={GetGameSpeedType=function() return 1 end}
 Game={GetRandNum=function() return 0 end}
 Players={[0]=p}
 local role='AQUA'
 PlayerConfigurations={[0]={GetCivilizationTypeName=function() return 'CIVILIZATION_AXEL' end,GetLeaderTypeName=function() return 'LEADER_'..role end}}
 PlayersVisibility={[0]={IsVisible=function() return true end}}
+local stock=0
+function p:GetResources() return self end
+function p:GetResourceAmount(i) assert(i=='RESOURCE_KS_MANA'); return stock end
+function p:ChangeResourceAmount(i,n) stock=self:GetResourceAmount(i)+n end
 local callbacks={}
-Events=setmetatable({},{__index=function(_,k) return {Add=function(fn) callbacks[k]=fn end} end})
+Events=setmetatable({},{__index=function(_,k) return {Add=function(fn) local prev=callbacks[k]; callbacks[k]=function(...) if prev then prev(...) end; fn(...) end end} end})
 GameEvents=Events
 Locale={Lookup=function(k) return k end}
 local function plot(x,y) return obj{x=x,y=y,GetIndex=function()return x*100+y end,GetImprovementType=function() return -1 end} end
 Map={GetPlot=plot,GetPlotDistance=function(x,y,a,b) return math.max(math.abs(x-a),math.abs(y-b),math.abs(x-a+y-b)) end}
 function Map.GetPlotXYWithRangeCheck(x,y,i,j,r) if Map.GetPlotDistance(0,0,i,j)<=r then return plot(x+i,y+j) end end
 Units={GetUnitsInPlot=function() return {} end}
-CityManager={GetCityAt=function() return nil end}
+CityManager={GetCityAt=function() return nil end,GetDistrictAt=function() return nil end}
 UnitManager={InitUnit=function(_,_,x,y)
   units[1]=obj{x=x or 0,y=y or 0,damage=0,ab={},GetType=function() return 'UNIT_CHOMUSUKE' end,GetDamage=function(self) return self.damage end,SetDamage=function(self,n) self.damage=n end,ChangeDamage=function(self,n) self.damage=self.damage+n end,GetAbility=function(self) return self end,GetAbilityCount=function(self,k) return self.ab[k] or 0 end,ChangeAbilityCount=function(self,k,d) self.ab[k]=(self.ab[k] or 0)+d end}
   return units[1]
@@ -99,9 +103,10 @@ GameInfo.Buildings[3]={BuildingType='BUILDING_EXPLOSION_CIRCLE'}
 callbacks.CityProductionCompleted(0,0,1,3,false)
 assert(units[1] and p.KS_CAT)
 local function cast(x) callbacks.MeguminCastExplosion(0,{CityID=0,TargetX=x,TargetY=0}) end
+KS.mana(p); KS.mana(p); assert(stock==1)
 cast(13);assert(not p.MEGUMIN_HAS_FIRED)
-cast(12);assert(p.MEGUMIN_HAS_FIRED and p.MEGUMIN_EXPLOSION_CD==1 and c.CITY_EXHAUSTED_TURNS==2 and p.KS_MANA==0)
-KS.flare(p); assert(units[1] and p.MEGUMIN_EXPLOSION_CD==0 and p.KS_MANA==1 and p.KS_MEGUMIN_TECHS and unlocked.TECH_ROCKETRY)
+cast(12);assert(p.MEGUMIN_HAS_FIRED and p.MEGUMIN_EXPLOSION_CD==1 and c.CITY_EXHAUSTED_TURNS==2 and stock==0)
+KS.flare(p); assert(units[1] and p.MEGUMIN_EXPLOSION_CD==0 and stock==1 and p.KS_MEGUMIN_TECHS and unlocked.TECH_ROCKETRY)
 assert(unlocked.TECH_BALLISTICS and not unlocked.TECH_ADVANCED_BALLISTICS)
 cast(1);assert(p.MEGUMIN_EXPLOSION_CD==0)
 units[1]=nil;KS.flare(p);assert(units[1] and units[1].damage==69 and p.CHOMUSUKE_SLEEP_TURNS==2)
@@ -116,18 +121,69 @@ PlayerManager={GetAliveMajors=function() return {p} end}
 local barbUnit=obj{x=1,y=0,GetType=function() return 'UNIT_WARRIOR' end}
 Players[63]={IsBarbarian=function() return true end,GetUnits=function() return {FindID=function() return barbUnit end} end}
 callbacks.UnitKilledInCombat(63,1,0,0)
-callbacks.PlayerTurnActivated(0)
+callbacks.UnitDamageChanged(63,1,100)
 assert(p.CHOMUSUKE_BARB_STR==1 and p.CHOMUSUKE_BONUS_STR==1 and units[1].ab.ABILITY_KS_CHOMUSUKE_STR_1==1)
-p.MEGUMIN_EXPLOSION_CD=1; KS.mana(p); assert(p.KS_MANA==0)
+ComponentType={UNIT=1}
+CombatResultParameters={ATTACKER=1,DEFENDER=2,ID=3,LOCATION=4,FINAL_DAMAGE_TO=5,MAX_HIT_POINTS=6}
+local function casualty(id,x)
+  callbacks.Combat({[2]={[3]={type=1,player=63,id=id},[5]=100,[6]=100},[4]={x=x,y=0}})
+end
+casualty(1,1)
+casualty(2,2)
+assert(p.CHOMUSUKE_BONUS_STR==1)
+casualty(3,1)
+assert(units[1].ab.ABILITY_KS_CHOMUSUKE_STR_2==1 and units[1].ab.ABILITY_KS_CHOMUSUKE_STR_1==0)
+for i=4,15 do casualty(i,1) end
+assert(p.CHOMUSUKE_BONUS_STR==10)
+Players[2]={IsBarbarian=function() return false end}
+UnitManager.Kill=function(u) u.dead=true end
+for i=1,21 do
+  local target=obj{x=1,y=0,GetDamage=function() return 0 end,GetOwner=function() return 2 end}
+  function target:GetID() return i end
+  KS.hurt(target,100)
+  assert(target.dead)
+end
+assert(p.CHOMUSUKE_CIV_STR==20 and p.CHOMUSUKE_BONUS_STR==30)
+assert(units[1].ab.ABILITY_KS_CHOMUSUKE_STR_16==1)
+local district={}
+function CityManager.GetDistrictAt(x,y) if x==0 and y==0 then return district end end
+assert(KS.center(c)==district)
+p.MEGUMIN_EXPLOSION_CD=1; KS.mana(p); assert(stock==0)
 GameInfo.Projects[2]={ProjectType='PROJECT_MEGUMIN_CHANT'}
 callbacks.CityProjectCompleted(0,0,2)
-assert(p.KS_MANA==1 and p.MEGUMIN_EXPLOSION_CD==0 and p.MEGUMIN_OVERCHARGE==true)
+assert(stock==1 and p.MEGUMIN_EXPLOSION_CD==0 and p.MEGUMIN_OVERCHARGE==true)
 assert(KS.range(true,true,true)==36)
 p.AXEL_OWNED_RELICS='RELIC_MEGUMIN_EYEPATCH,'
 units[1].x=34; units[1].y=0
 assert(KS.aim(p,c,plot(36,0),units[1]))
 units[1].x=0; units[1].y=0
+-- A real cast must break both layers, even on adjacent city centers.
+DefenseTypes={DISTRICT_OUTER=0,DISTRICT_GARRISON=1}
+local function fort(owner,kind,pop)
+  local fortification={hp={50,120},population=pop}
+  function fortification:GetOwner() return owner end
+  function fortification:GetType() return kind end
+  function fortification:GetMaxDamage(layer) return layer==0 and 300 or 200 end
+  function fortification:GetDamage(layer) return self.hp[layer+1] end
+  function fortification:SetDamage(layer,n) self.hp[layer+1]=n end
+  function fortification:GetCity() return self end
+  function fortification:GetPopulation() return self.population end
+  function fortification:ChangePopulation(delta) self.population=self.population+delta end
+  return fortification
+end
+local forts={[12]=fort(2,'DISTRICT_CITY_CENTER',9),[13]=fort(2,'DISTRICT_CITY_CENTER',1),
+  [11]=fort(2,'DISTRICT_ENCAMPMENT'),[10]=fort(0,'DISTRICT_CITY_CENTER',8),
+  [16]=fort(2,'DISTRICT_CITY_CENTER',7)}
+function CityManager.GetDistrictAt(x,y) if y==0 then return forts[x] end end
+function p:GetDiplomacy() return self end
+function p:IsAtWarWith(id) return id==2 end
+function p:IsBarbarian() return false end
+function GameConfiguration.GetValue() return false end
 c.CITY_EXHAUSTED_TURNS=0; cast(12)
+assert(forts[12].hp[1]==300 and forts[12].hp[2]==200 and forts[12].population==4)
+assert(forts[13].hp[1]==300 and forts[13].population==1)
+assert(forts[11].hp[1]==300 and forts[11].hp[2]==120)
+assert(forts[10].hp[1]==50 and forts[16].hp[1]==50)
 assert(p.MEGUMIN_OVERCHARGE==false)
 role='KAZUMA';callbacks.GoodyHutReward(0);assert(p.balance==150)
 function c:IsCapital() return true end
@@ -164,9 +220,34 @@ function c:GetAmenities() return 3 end
 function c:GetAmenitiesLostFromWarWeariness() return -1 end
 local before=p.balance
 c.KS_GOVERNOR_VANIR_3=1
-KS.council(p);assert(p.balance==before+38)
+KS.council(p);assert(p.balance==before+14)
 c.KS_GOVERNOR_VANIR_3=0
-KS.council(p);assert(p.balance==before+38)
+KS.council(p);assert(p.balance==before+14)
+do
+  local needed,war=c.GetAmenitiesNeeded,c.GetAmenitiesLostFromWarWeariness
+  c.GetAmenitiesNeeded=function() return 50 end
+  c.GetAmenitiesLostFromWarWeariness=function() return -20 end
+  c.KS_GOVERNOR_VANIR_3=1
+  KS.council(p);assert(p.balance==before+14+28)
+  c.KS_GOVERNOR_VANIR_3=0
+  c.GetAmenitiesNeeded,c.GetAmenitiesLostFromWarWeariness=needed,war
+  local points,boosts=0,0
+  local techs=p.GetTechs
+  p.GetTechs=function() boosts=boosts+1; return techs(p) end
+  GameInfo.GreatPersonClasses=registry()
+  function p:GetGreatPeoplePoints() return self end
+  function p:ChangePointsTotal(_,n) points=points+n end
+  c.KS_GOVERNOR_VANIR_5=1
+  local balance=p.balance
+  GameInfo.Projects[9]={ProjectType='PROJECT_ENHANCE_DISTRICT_COMMERCIAL_HUB'}
+  callbacks.CityProjectCompleted(0,0,9)
+  assert(p.balance==balance+50 and points==5 and boosts==0)
+  GameInfo.Buildings[8]={BuildingType='BUILDING_TEST_WONDER',IsWonder=true}
+  callbacks.CityProductionCompleted(0,0,1,8,false)
+  assert(p.balance==balance+250 and points==20 and boosts==1)
+  p.GetTechs=techs
+  c.KS_GOVERNOR_VANIR_5=0
+end
 -- Verify new governor Lua effects: Vanir visibility, Yunyun solo birthday, Chris Eris devotion, Luna Guild doubling
 c.KS_GOVERNOR_VANIR_0=1
 KS.council(p);assert(state.BUILDING_KS_VANIR_VIS)
@@ -243,4 +324,45 @@ dig(6,'BUILDING_MUSEUM_ART');assert(rolls==4)
 dig(7);assert(size==3 and p.KS_PENDING_RELIC_MEGUMIN_EYEPATCH=='dig')
 dig(8);dig(9);assert(size==1 and rolls==7)
 dig(10);assert(rolls==7) -- all six held or reserved
+
+-- Iris only affects major civilizations in range after her final promotion.
+do
+  local function governorPlayer(id,x)
+    local city=obj{x=x,buildings={}}
+    function city:GetBuildings() return self end
+    function city:GetBuildQueue() return self end
+    function city:HasBuilding(key) return self.buildings[key] end
+    function city:CreateBuilding(key) assert(not self.buildings[key]); self.buildings[key]=true end
+    function city:RemoveBuilding(key) self.buildings[key]=nil end
+    local player={GetID=function() return id end,GetCities=function() return list{city} end}
+    return player,city
+  end
+  local source,capital=governorPlayer(0,0)
+  local rival,border=governorPlayer(1,6)
+  local minor,stateCity=governorPlayer(2,1)
+  local second,other=governorPlayer(3,12)
+  PlayerConfigurations[3]=PlayerConfigurations[0]
+  PlayerManager.GetAliveMajors=function() return {source,rival,second} end
+  PlayerManager.GetAlive=function() return {source,rival,minor,second} end
+  local key='BUILDING_KS_IRIS_PRESSURE'
+  capital.KS_GOVERNOR_IRIS_0=1
+  KS.irisPressure()
+  assert(not border:HasBuilding(key))
+  capital.KS_GOVERNOR_IRIS_5=1
+  stateCity:CreateBuilding(key)
+  KS.irisPressure()
+  assert(border:HasBuilding(key) and not stateCity:HasBuilding(key) and not capital:HasBuilding(key))
+  border.x=7
+  KS.irisPressure()
+  assert(not border:HasBuilding(key))
+  border.x=6
+  other.KS_GOVERNOR_IRIS_5=1
+  KS.irisPressure()
+  capital.KS_GOVERNOR_IRIS_5=0
+  KS.irisPressure()
+  assert(border:HasBuilding(key))
+  other.KS_GOVERNOR_IRIS_5=0
+  KS.irisPressure()
+  assert(not border:HasBuilding(key))
+end
 print('Simulation OK')

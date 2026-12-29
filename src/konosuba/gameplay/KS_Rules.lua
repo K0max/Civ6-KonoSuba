@@ -44,3 +44,7 @@ function KS.each(x,y,r,fn)
     end
   end end
 end
+
+function KS.manaAmount(p)
+  return p:GetResources():GetResourceAmount(GameInfo.Resources.RESOURCE_KS_MANA.Index)
+end

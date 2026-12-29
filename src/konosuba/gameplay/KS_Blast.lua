@@ -8,7 +8,8 @@ local freeTechs={
   'TECH_NUCLEAR_FISSION','TECH_ROCKETRY',
 }
 function F.mana(p)
-  p:SetProperty('KS_MANA',F.prop(p,cd)==0 and 1 or 0)
+  local delta=(F.prop(p,cd)==0 and 1 or 0)-F.manaAmount(p)
+  if delta~=0 then p:GetResources():ChangeResourceAmount(GameInfo.Resources.RESOURCE_KS_MANA.Index,delta) end
 end
 local function setAb(u,key,on)
   local a=u:GetAbility()
@@ -68,29 +69,41 @@ local function first(p)
 end
 function F.arrayBuilt(p) first(p) end
 F.on(Events.CityInitialized,'cat_start',function(id)
-  if F.role(id)=='MEGUMIN' then first(Players[id]) end
+  if F.role(id)=='MEGUMIN' then
+    local p=Players[id]
+    if not p:GetProperty('KS_CAT') then F.mana(p) end
+    first(p)
+  end
 end)
-local function devourAt(x,y,victimIsBarb)
-  if not PlayerManager or not PlayerManager.GetAliveMajors then return end
+-- Damage, combat results and the kill event can all describe the same casualty.
+local casualties={}
+F.on(Events.TurnBegin,'cat_reset',function() casualties={} end)
+local function devourAt(owner,id,x,y)
+  if not x or not y or x<0 or y<0 then return end
+  local key=owner..':'..id
+  if casualties[key] then return end
+  casualties[key]=true
+  local barb=Players[owner]:IsBarbarian()
+  local stat=barb and 'CHOMUSUKE_BARB_STR' or 'CHOMUSUKE_CIV_STR'
   for _,p in ipairs(PlayerManager.GetAliveMajors()) do
     if F.role(p:GetID())=='MEGUMIN' then
       local cat=F.chomusuke(p)
-      if cat and Map.GetPlotDistance(cat:GetX(),cat:GetY(),x,y)<=1 then
-        local barb=F.prop(p,'CHOMUSUKE_BARB_STR')
-        local civ=F.prop(p,'CHOMUSUKE_CIV_STR')
-        if victimIsBarb and barb<10 then
-          barb=barb+1; p:SetProperty('CHOMUSUKE_BARB_STR',barb)
-        elseif not victimIsBarb and civ<20 then
-          civ=civ+1; p:SetProperty('CHOMUSUKE_CIV_STR',civ)
-        else
-          return
-        end
-        local total=math.min(30,barb+civ)
+      if cat and not (owner==p:GetID() and cat:GetID()==id)
+          and Map.GetPlotDistance(cat:GetX(),cat:GetY(),x,y)<=1
+          and F.prop(p,stat)<(barb and 10 or 20) then
+        p:SetProperty(stat,F.prop(p,stat)+1)
+        local total=F.prop(p,'CHOMUSUKE_BARB_STR')+F.prop(p,'CHOMUSUKE_CIV_STR')
         p:SetProperty('CHOMUSUKE_BONUS_STR',total)
+        applyBonusStr(cat,total)
       end
     end
   end
 end
+F.on(Events.UnitDamageChanged,'cat_damage',function(owner,id,damage)
+  if damage<100 then return end
+  local u=Players[owner]:GetUnits():FindID(id)
+  if u then devourAt(owner,id,u:GetX(),u:GetY()) end
+end)
 local function refreshStage(id)
   if F.role(id)~='MEGUMIN' then return end
   local p=Players[id]
@@ -103,10 +116,12 @@ F.on(Events.Combat,'cat_devour_combat',function(result)
   local k=CombatResultParameters
   local pos=result and result[k.LOCATION]
   if not pos then return end
-  for _,side in ipairs({result[k.ATTACKER],result[k.DEFENDER]}) do
-    if side and side[k.ID] and side[k.ID].type==ComponentType.UNIT and side[k.FINAL_DAMAGE_TO]>=side[k.MAX_HIT_POINTS] then
-      local owner=Players[side[k.ID].player]
-      if owner then devourAt(pos.x,pos.y,owner:IsBarbarian()) end
+  for _,side in pairs({result[k.ATTACKER],result[k.DEFENDER]}) do
+    local unit=side[k.ID]
+    if unit and unit.type==ComponentType.UNIT and Players[unit.player]
+        and side[k.MAX_HIT_POINTS] and side[k.MAX_HIT_POINTS]>0
+        and (side[k.FINAL_DAMAGE_TO] or 0)>=side[k.MAX_HIT_POINTS] then
+      devourAt(unit.player,unit.id,pos.x,pos.y)
     end
   end
 end)
@@ -119,7 +134,7 @@ F.on(Events.UnitKilledInCombat,'cat_death',function(killedPlayer,killedUnit,kill
       victim:SetProperty('KS_CAT_DIED',true)
       return
     end
-    devourAt(u:GetX(),u:GetY(),victim:IsBarbarian())
+    devourAt(killedPlayer,killedUnit,u:GetX(),u:GetY())
   elseif F.role(killedPlayer)=='MEGUMIN' and victim:GetProperty('KS_CAT') and not F.chomusuke(victim) then
     victim:SetProperty('KS_CAT_DIED',true)
   end
@@ -225,26 +240,43 @@ function F.hurt(u,n)
   if u:GetDamage()+n>=100 then
     local x,y,owner=u:GetX(),u:GetY(),u:GetOwner()
     local isCat=F.role(owner)=='MEGUMIN' and u:GetType()==GameInfo.Units.UNIT_CHOMUSUKE.Index
-    local isBarb=Players[owner] and Players[owner]:IsBarbarian()
+    local id=u:GetID()
     UnitManager.Kill(u)
-    if isCat then Players[owner]:SetProperty('KS_CAT_DIED',true) else devourAt(x,y,isBarb) end
+    if isCat then Players[owner]:SetProperty('KS_CAT_DIED',true) else devourAt(owner,id,x,y) end
   else
     u:ChangeDamage(n)
+  end
+end
+local function breakDefense(district,layer)
+  local limit=district:GetMaxDamage(layer)
+  if limit and limit>0 then
+    district:SetDamage(layer,limit)
+    if district:GetDamage(layer)<limit then
+      print('[KonoSuba] Defense damage capped by engine: '..layer..' '..district:GetDamage(layer)..'/'..limit)
+    end
+  end
+end
+local function halvePopulation(city)
+  local pop=city:GetPopulation()
+  if pop>1 then city:ChangePopulation(math.floor(pop/2)-pop) end
+end
+local function strikeDistrict(x,y,allowed)
+  local district=CityManager.GetDistrictAt(x,y)
+  if district and allowed(district:GetOwner()) then
+    F.safe('blast walls',breakDefense,district,DefenseTypes.DISTRICT_OUTER)
+    if district:GetType()==GameInfo.Districts.DISTRICT_CITY_CENTER.Index then
+      F.safe('blast garrison',breakDefense,district,DefenseTypes.DISTRICT_GARRISON)
+      F.safe('blast population',halvePopulation,district:GetCity())
+    end
   end
 end
 local function strike(p,q,d)
   local function allowed(id)
     return p:GetDiplomacy():IsAtWarWith(id) or Players[id]:IsBarbarian() or GameConfiguration.GetValue('MEGUMIN_FRIENDLY_FIRE')==true
   end
-  for _,u in ipairs(Units.GetUnitsInPlot(q)) do if allowed(u:GetOwner()) then F.hurt(u,F.damage(d)) end end
-  local city=CityManager.GetCityAt(q:GetX(),q:GetY())
-  if city and allowed(city:GetOwner()) then
-    local district=F.center(city)
-    city:ChangePopulation(math.max(1,math.floor(city:GetPopulation()/2))-city:GetPopulation())
-    district:SetDamage(DefenseTypes.DISTRICT_OUTER,district:GetMaxDamage(DefenseTypes.DISTRICT_OUTER))
-    if DefenseTypes.DISTRICT_GARRISON then
-      district:SetDamage(DefenseTypes.DISTRICT_GARRISON,district:GetMaxDamage(DefenseTypes.DISTRICT_GARRISON))
-    end
+  F.safe('blast district',strikeDistrict,q:GetX(),q:GetY(),allowed)
+  for _,u in ipairs(Units.GetUnitsInPlot(q)) do
+    if allowed(u:GetOwner()) then F.safe('blast unit',F.hurt,u,F.damage(d)) end
   end
   if q:GetImprovementType()>=0 and not q:IsImprovementPillaged() and (q:GetOwner()<0 or allowed(q:GetOwner())) then
     ImprovementBuilder.SetImprovementPillaged(q,true)
@@ -254,7 +286,7 @@ function F.cast(id,args)
   if F.role(id)~='MEGUMIN' or type(args)~='table' then return end
   local p=Players[id]
   local c=p:GetCities():FindID(args.CityID)
-  if not c or F.prop(p,cd)>0 or F.prop(c,'CITY_EXHAUSTED_TURNS')>0 then return end
+  if not c or F.manaAmount(p)<1 or F.prop(p,cd)>0 or F.prop(c,'CITY_EXHAUSTED_TURNS')>0 then return end
   local array=GameInfo.Buildings.BUILDING_EXPLOSION_CIRCLE.Index
   if not c:GetBuildings():HasBuilding(array) or c:GetBuildings():IsPillaged(array) then return end
   local q=Map.GetPlot(args.TargetX,args.TargetY)

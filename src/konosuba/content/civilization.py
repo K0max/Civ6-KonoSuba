@@ -45,8 +45,12 @@ def register():
         base,
         "美好的世界",
         "Wonderful World",
-        "所有城市建造与修复建筑生产力 +100% [ICON_Production] ，基础宜居度 +3 [ICON_Amenities] 。解锁共享特色区域“冒险者公会”与“酒馆”、共享特色单位“盗贼”与“红魔族法师”，以及 6 位专属总督（维兹、巴尼尔、爱丽丝、芸芸、克里斯、露娜）。",
-        "+100% [ICON_Production] Production toward building construction and repair, and +3 [ICON_Amenities] Amenities in all cities. Unlocks the Adventurers Guild and Tavern districts, Thief and Crimson Mage units, and 6 unique Governors.",
+        "所有城市建造和修复建筑时 +100% [ICON_Production] 生产力，另获 +3 [ICON_Amenities] 宜居度。可任命 6 位专属总督。"
+        "[NEWLINE]冒险者公会替代军营，酒馆替代娱乐中心。"
+        "[NEWLINE]盗贼替代侦察兵，红魔族法师替代机关枪队。",
+        "All cities gain +100% [ICON_Production] Production toward constructing and repairing buildings and +3 [ICON_Amenities] Amenities. Unlocks 6 unique Governors."
+        "[NEWLINE]The Adventurers Guild replaces the Encampment. The Tavern replaces the Entertainment Complex."
+        "[NEWLINE]The Thief replaces the Scout. The Crimson Mage replaces the Machine Gun.",
     )
     row("CivilizationTraits", CivilizationType=civ, TraitType=base)
     mod(base, "PLAYER_CITIES_ADJUST_POLICY_AMENITY", 3)
@@ -93,16 +97,16 @@ def register():
             d,
             cn,
             en,
-            "阿克塞尔特色军事与冒险区域，替代军营，建造费用更低。[NEWLINE][NEWLINE]继承军营防御与军事训练职能，建成后提供 +2 [ICON_Gold] 金币、+1 [ICON_Amenities] 宜居度与 1 个专属遗物收藏位，且本城用 [ICON_Gold] 金币购买军事单位费用 -50%。与市中心相邻时 +1 [ICON_Gold] 金币，每相邻 2 个区域 +1 [ICON_Gold] 金币。市中心 5 单元格内清除蛮族哨站奖励 +50 [ICON_Gold] 金币、+15 [ICON_Culture] 文化值与 +15 [ICON_Science] 科技值；击杀蛮族单位奖励 +15 [ICON_Gold] 金币并回复 15 点生命值（露娜左 L1 可翻倍）。首座冒险者公会建成时，免费获得圣剑「啾啾丸」。[NEWLINE]每次发掘文物有 30% 概率额外获得一件尚未收藏或预留的专属遗物。槽位已满时暂存，定向奖励优先入藏。"
+            "冒险者公会替代军营，建造所需的 [ICON_Production] 生产力更少。[NEWLINE][NEWLINE]继承军营防御与军事训练职能，建成后提供 +2 [ICON_Gold] 金币、+1 [ICON_Amenities] 宜居度与 1 个专属遗物收藏位，且本城用 [ICON_Gold] 金币购买军事单位费用 -50%。与市中心相邻时 +1 [ICON_Gold] 金币，每相邻 2 个区域 +1 [ICON_Gold] 金币。市中心 5 单元格内清除蛮族哨站奖励 +50 [ICON_Gold] 金币、+15 [ICON_Culture] 文化值与 +15 [ICON_Science] 科技值；击杀蛮族单位奖励 +15 [ICON_Gold] 金币并回复 15 点生命值（露娜左 L1 可翻倍）。首座冒险者公会建成时，免费获得圣剑「啾啾丸」。[NEWLINE]每次发掘文物有 30% 概率额外获得一件尚未收藏或预留的专属遗物。槽位已满时暂存，定向奖励优先入藏。"
             if d == guild
-            else "阿克塞尔特色娱乐区域，替代娱乐中心，建造费用更低。[NEWLINE][NEWLINE]建成后提供 +2 [ICON_Amenities] 宜居度、+2 [ICON_Gold] 金币、+2 [ICON_Food] 食物与 +1 [ICON_Culture] 文化值。每相邻 1 个市中心或冒险者公会额外提供 +2 [ICON_Gold] 金币与 +1 [ICON_Culture] 文化值。作为阿库娅“大宴会艺：花鸟风月”项目的前置区域。"
+            else "酒馆替代娱乐中心，建造所需的 [ICON_Production] 生产力更少。[NEWLINE][NEWLINE]建成后提供 +2 [ICON_Amenities] 宜居度、+2 [ICON_Gold] 金币、+2 [ICON_Food] 食物与 +1 [ICON_Culture] 文化值。每相邻 1 个市中心或冒险者公会额外提供 +2 [ICON_Gold] 金币与 +1 [ICON_Culture] 文化值。作为阿库娅“大宴会艺：花鸟风月”项目的前置区域。"
             if d == tavern
-            else "阿库娅特色宗教区域，替代圣地，建造费用更低。[NEWLINE][NEWLINE]建成后提供 +2 [ICON_Faith] 信仰值与 1 个专属遗物收藏位，并使本城向外释放的宗教传播压力 +100%。每处相邻山脉或自然奇观 +2 [ICON_Faith] 信仰值；每处相邻河流或树林 +1 [ICON_Faith] 信仰值。解锁城市项目“强行入教推广”。",
-            "A district unique to Axel that replaces the Encampment and is cheaper to build.[NEWLINE][NEWLINE]Provides +2 [ICON_Gold] Gold, +1 [ICON_Amenities] Amenity, 1 unique relic slot, and -50% [ICON_Gold] Gold cost to purchase military units in this city. +1 [ICON_Gold] Gold from an adjacent City Center and +1 [ICON_Gold] Gold for every 2 adjacent districts. Clearing a Barbarian Outpost within 5 tiles grants +50 [ICON_Gold] Gold, +15 [ICON_Culture] Culture, and +15 [ICON_Science] Science; defeating a Barbarian unit grants +15 [ICON_Gold] Gold and heals 15 HP. Completing your first Adventurers Guild grants Chunchunmaru for free.[NEWLINE]Each excavated artifact has a 30% chance to grant an extra unique relic not already held or pending. If all slots are full, the relic waits. Targeted rewards take priority."
+            else "阿克西斯教团总部替代圣地，仅限阿库娅建造，所需的 [ICON_Production] 生产力更少。[NEWLINE][NEWLINE]建成后提供 +2 [ICON_Faith] 信仰值与 1 个专属遗物收藏位，并使本城向外释放的宗教传播压力 +100%。每处相邻山脉或自然奇观 +2 [ICON_Faith] 信仰值；每处相邻河流或树林 +1 [ICON_Faith] 信仰值。解锁城市项目“强行入教推广”。",
+            "The Adventurers Guild replaces the Encampment and costs less to build. It retains the Encampment’s defenses and military training facilities.[NEWLINE][NEWLINE]Provides +2 [ICON_Gold] Gold, +1 [ICON_Amenities] Amenity, 1 unique relic slot, and -50% [ICON_Gold] Gold cost to purchase military units in this city. +1 [ICON_Gold] Gold from an adjacent City Center and +1 [ICON_Gold] Gold for every 2 adjacent districts. Clearing a Barbarian Outpost within 5 tiles grants +50 [ICON_Gold] Gold, +15 [ICON_Culture] Culture, and +15 [ICON_Science] Science; defeating a Barbarian unit grants +15 [ICON_Gold] Gold and heals 15 HP. Completing your first Adventurers Guild grants Chunchunmaru for free.[NEWLINE]Each excavated artifact has a 30% chance to grant an extra unique relic not already held or pending. If all slots are full, the relic waits. Targeted rewards take priority."
             if d == guild
-            else "A district unique to Axel that replaces the Entertainment Complex and is cheaper to build.[NEWLINE][NEWLINE]Provides +2 [ICON_Amenities] Amenities, +2 [ICON_Gold] Gold, +2 [ICON_Food] Food, and +1 [ICON_Culture] Culture. +2 [ICON_Gold] Gold and +1 [ICON_Culture] Culture for each adjacent City Center or Adventurers Guild. Prerequisite district for Aqua's Nature's Beauty project."
+            else "The Tavern replaces the Entertainment Complex and costs less to build.[NEWLINE][NEWLINE]Provides +2 [ICON_Amenities] Amenities, +2 [ICON_Gold] Gold, +2 [ICON_Food] Food, and +1 [ICON_Culture] Culture. +2 [ICON_Gold] Gold and +1 [ICON_Culture] Culture for each adjacent City Center or Adventurers Guild. Prerequisite district for Aqua's Nature's Beauty project."
             if d == tavern
-            else "A religious district unique to Aqua that replaces the Holy Site and is cheaper to build.[NEWLINE][NEWLINE]Provides +2 [ICON_Faith] Faith, 1 unique relic slot, and +100% religious pressure exerted by this city. +2 [ICON_Faith] Faith for each adjacent Mountain or Natural Wonder; +1 [ICON_Faith] Faith for each adjacent River or Woods tile. Unlocks the Forced Conversion project.",
+            else "Aqua’s Axis Church Headquarters replaces the Holy Site and costs less to build.[NEWLINE][NEWLINE]Provides +2 [ICON_Faith] Faith, 1 unique relic slot, and +100% religious pressure exerted by this city. +2 [ICON_Faith] Faith for each adjacent Mountain or Natural Wonder; +1 [ICON_Faith] Faith for each adjacent River or Woods tile. Unlocks the Forced Conversion project.",
         )
         cols = "PrereqTech,PrereqCivic,RequiresPlacement,RequiresPopulation,NoAdjacentCity,Aqueduct,InternalOnly,CaptureRemovesBuildings,CaptureRemovesCityDefenses,MilitaryDomain,PlunderType,PlunderAmount,CostProgressionModel,CostProgressionParam1,Appeal,AllowsHolyCity,Maintenance,ZOC,HitPoints,CityStrengthModifier,AdvisorType"
         ent = 2 if d == tavern else 1 if d == guild else 0
