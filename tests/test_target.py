@@ -8,6 +8,30 @@ from konosuba.validate import validate
 
 
 class TargetTest(unittest.TestCase):
+    def test_load_screen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp)
+            render(src, include_media=False)
+            info = ET.parse(src / "konosuba.modinfo")
+            props = info.find("./FrontEndActions/ReplaceUIScript/Properties")
+            self.assertEqual(props.findtext("LuaContext"), "LoadScreen")
+            lua = validate(src)
+            lua.execute("""
+                function include(name) assert(name=="LoadScreen") end
+                function GetLeaderUniqueTraits() return {},{"cat"},{"circle"} end
+                function GetCivilizationUniqueTraits() return {},{"thief","mage"},{"guild","tavern"} end
+            """)
+            lua.execute((src / props.findtext("LuaReplace")).read_text("utf8"))
+            lua.execute("""
+                local _,u,b=GetLeaderUniqueTraits()
+                local _,cu,cb=GetCivilizationUniqueTraits("CIVILIZATION_AXEL")
+                assert(table.concat(u,",")..","..table.concat(cu,",")=="cat,thief,mage,circle,guild,tavern")
+                assert(#b==0 and #cb==0)
+                _,u,b=GetLeaderUniqueTraits()
+                _,cu,cb=GetCivilizationUniqueTraits("CIVILIZATION_CHINA")
+                assert(#u==1 and #b==1 and #cu==2 and #cb==2)
+            """)
+
     def test_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp)

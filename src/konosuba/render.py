@@ -113,10 +113,16 @@ def render(out: Path, *, include_media=True, custom_governors=True):
             action(
                 "Update" + k, ["Axel_Icons.xml" if k == "Icons" and media else "KS_" + k + ".xml"]
             )
-        if phase == "FrontEnd" and media:
+        if phase == "FrontEnd":
+            script = "KS_LoadScreen.lua"
+            override = E.SubElement(root, "ReplaceUIScript", id="KS_LoadScreen")
+            props = E.SubElement(override, "Properties")
+            E.SubElement(props, "LuaContext").text = "LoadScreen"
+            E.SubElement(props, "LuaReplace").text = script
             action(
                 "ImportFiles",
-                [
+                [script]
+                + [
                     n
                     for n in runtime
                     if "FALLBACK_NEUTRAL_" not in n

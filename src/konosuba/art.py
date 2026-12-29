@@ -292,12 +292,12 @@ def make_art(out, source):
         rows = ((len(tiles) + 15) // 16) * 4
         atlas = Image.new("RGBA", (size * 4, size * rows))
         for i, tile in enumerate(tiles):
-            # ProductionPanel indents buildings by 8 px inside a 38 px icon slot.
-            production = i == circle_index and size == 38
-            width = 22 if production else size
+            # Center a 32 px badge in the standard 38 px building cell.
+            width = 32 if i == circle_index and size == 38 else size
+            inset = (size - width) // 2
             atlas.paste(
                 tile.resize((width, width), Image.Resampling.LANCZOS),
-                (i % 4 * size, i // 4 * size + (size - width) // 2),
+                (i % 4 * size + inset, i // 4 * size + inset),
             )
         stem = f"Axel_Icons_{size}"
         names.append(stem)

@@ -72,6 +72,24 @@ class BuildTest(unittest.TestCase):
         ):
             self.assertIn(name, text)
 
+    def test_circle_alignment(self):
+        from xml.etree import ElementTree as ET
+
+        from PIL import Image
+
+        if "Axel_Icons.xml" not in self.files:
+            self.skipTest("No custom artwork")
+        icons = ET.parse(self.src / "Axel_Icons.xml")
+        row = icons.find("./IconDefinitions/Row[@Name='ICON_BUILDING_EXPLOSION_CIRCLE']")
+        index = int(row.get("Index"))
+        for size in (32, 38):
+            x, y = index % 4 * size, index // 4 * size
+            with Image.open(self.src / f"Textures/Icons/Axel_Icons_{size}.dds") as atlas:
+                alpha = atlas.crop((x, y, x + size, y + size)).getchannel("A")
+                left, top, right, bottom = alpha.point(lambda a: 255 if a >= 128 else 0).getbbox()
+                self.assertEqual((left + right, top + bottom), (size, size))
+                self.assertEqual((right - left, bottom - top), (30, 30))
+
     def test_mip_chain(self):
         from PIL import Image
 
