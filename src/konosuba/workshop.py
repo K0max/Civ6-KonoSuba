@@ -83,7 +83,9 @@ def steam(plan, tmp):
     sdk = Path(os.environ.get("CIV6_SDK", game.with_name(GAME + " SDK"))) / "ModUploader"
     for name in ("steam_appid.txt", "Steamworks.NET.dll", "CSteamworks.dll", "steam_api64.dll"):
         if not (sdk / name).is_file():
-            raise RuntimeError(f"Missing {name} in {sdk}. Set CIV6_SDK to the Civilization VI SDK root.")
+            raise RuntimeError(
+                f"Missing {name} in {sdk}. Set CIV6_SDK to the Civilization VI SDK root."
+            )
     if (sdk / "steam_appid.txt").read_text("utf-8-sig").strip() != "404350":
         raise RuntimeError("Unexpected Steam SDK AppID (expected 404350)")
     request = tmp / "request.json"
