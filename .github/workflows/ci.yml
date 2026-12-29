@@ -4,6 +4,9 @@ permissions:
   contents: read
 jobs:
   build:
+    env:
+      # Deployment tests print Chinese status messages to the runner's redirected stdout.
+      PYTHONUTF8: "1"
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
