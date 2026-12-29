@@ -291,40 +291,15 @@ def register():
             None,
             {"Amount": -10},
         ),
-        (
-            "ABILITY_KS_CHOMUSUKE_STR_1",
-            "KS_CHOMUSUKE_STR_1",
-            "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
-            None,
-            {"Amount": 1},
-        ),
-        (
-            "ABILITY_KS_CHOMUSUKE_STR_2",
-            "KS_CHOMUSUKE_STR_2",
-            "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
-            None,
-            {"Amount": 2},
-        ),
-        (
-            "ABILITY_KS_CHOMUSUKE_STR_4",
-            "KS_CHOMUSUKE_STR_4",
-            "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
-            None,
-            {"Amount": 4},
-        ),
-        (
-            "ABILITY_KS_CHOMUSUKE_STR_8",
-            "KS_CHOMUSUKE_STR_8",
-            "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
-            None,
-            {"Amount": 8},
-        ),
-        (
-            "ABILITY_KS_CHOMUSUKE_STR_16",
-            "KS_CHOMUSUKE_STR_16",
-            "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
-            None,
-            {"Amount": 16},
+        *(
+            (
+                f"ABILITY_KS_CHOMUSUKE_STR_{1 << i}",
+                f"KS_CHOMUSUKE_STR_{1 << i}",
+                "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
+                None,
+                {"Amount": 1 << i},
+            )
+            for i in range(31)
         ),
     ]:
         if ab.startswith("ABILITY_KS_CHOMUSUKE_STR_"):

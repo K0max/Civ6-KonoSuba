@@ -60,7 +60,7 @@ def register():
             "Iris",
             "THE_AMBASSADOR",
             [
-                ("王室特派员", "Royal Envoy", "L:4 CULTURE%:15 A:1"),
+                ("王室特派员", "Royal Envoy", "L:10 CULTURE%:15 A:1"),
                 ("贝尔泽尔格的荣耀", "Glory of Belzerg", "W:30"),
                 ("向往冒险的王女", "A Princess Longing for Adventure", ""),
                 ("王族剑术（随手屠龙）", "Royal Swordsmanship", ""),
@@ -165,8 +165,8 @@ def register():
             "Grants Vanir’s Mask once established. Wonders completed here grant 200 [ICON_Gold] Gold, 15 [ICON_GreatMerchant] Great Merchant points and a random Eureka or Inspiration. Commercial Hub projects grant only 50 [ICON_Gold] Gold and 5 [ICON_GreatMerchant] Great Merchant points.",
         ),
         "IRIS0": (
-            "就职城市额外 +4 忠诚度、+15% [ICON_Culture] 文化值和 +1 [ICON_Amenities] 宜居度。",
-            "This city gains +4 Loyalty per turn, +15% [ICON_Culture] Culture and +1 [ICON_Amenities] Amenity.",
+            "就职城市额外 +10 忠诚度、+15% [ICON_Culture] 文化值和 +1 [ICON_Amenities] 宜居度。",
+            "This city gains +10 Loyalty per turn, +15% [ICON_Culture] Culture and +1 [ICON_Amenities] Amenity.",
         ),
         "IRIS1": (
             "就职城市建造奇观时 +30% [ICON_Production] 生产力，本城著作、艺术品与音乐巨作产出的 [ICON_Tourism] 旅游业绩 +50%。",

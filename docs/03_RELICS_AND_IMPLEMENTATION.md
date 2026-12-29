@@ -49,7 +49,7 @@
 - `MEGUMIN_OVERCHARGE` (`boolean`)：完成 `PROJECT_MEGUMIN_CHANT` 后为 `true`，下一次爆裂魔法射程额外 **`+6` 格**（发射后重置为 `false`）。
 - `CHOMUSUKE_SLEEP_TURNS` (`integer`)：豆之助假死回首都后虚弱休眠剩余回合数（`1~3` 阶 `3` 回合，`4` 阶 `2` 回合，期间移动力锁定为 `0`、每回合回血 `30`）。
 - `CHOMUSUKE_STAGE` (`integer`)：豆之助当前进化阶段（`1~4`，仅取玩家自身**市政树时代**）。
-- `CHOMUSUKE_BONUS_STR` (`integer`)：豆之助魔力吞噬累计永久近战战斗力加成（`0~30`，其中蛮族阵亡上限 `+10` `CHOMUSUKE_BARB_STR`，文明/城邦阵亡上限 `+20` `CHOMUSUKE_CIV_STR`）。
+- `CHOMUSUKE_KILLS` 记录豆之助亲自击杀的敌方单位数。永久近战战斗力加成为 `3 × 击杀数`，不设玩法上限。永久移动力加成为 `min(击杀数, 15)`。
 - `AXEL_OWNED_RELICS` (`string`)：已发放专属遗物 ID 的逗号分隔列表，防止重复抽取。
 
 ### 3.2 City 级
@@ -59,7 +59,7 @@
 
 ## 4. 玩法脚本与界面约定
 - **破产垫资兜底（`KS_Aqua.lua`）**：优先监听 `Events.PlayerTurnActivated`（辅以 `Events.TurnBegin`）若阿库娅国库 `< 0`，将亏空转入 `AQUA_DEBT_BALANCE` 并垫平国库至 `0`（接受现有兜底时机）；正收入的 `50%` 自动抵扣债务；当 `AQUA_DEBT_BALANCE > 0` 时，挂载全城宜居度 `-2` 与全军战力 `-3` 的 Modifier。
-- **豆之助去 DLC 依赖（`KS_Blast.lua`）**：**不继承秘密结社模式吸血鬼模板**，采用独立 `UNIT_CHOMUSUKE` + 纯 Lua 拦截假死并在首都重新生成（防重复），保留 `CHOMUSUKE_BONUS_STR` 与 `CHOMUSUKE_STAGE`，以 `1` HP 复活并进入 `3/2` 回合休眠。
+- **豆之助去 DLC 依赖（`KS_Blast.lua`）**：**不继承秘密结社模式吸血鬼模板**，采用独立 `UNIT_CHOMUSUKE` + 纯 Lua 拦截假死并在首都重新生成（防重复），保留 `CHOMUSUKE_KILLS` 与 `CHOMUSUKE_STAGE`，以 `1` HP 复活并进入 `3/2` 回合休眠。
 - **惠惠魔力与开局赠科技**：通过 `RESOURCE_KS_MANA`（上限 `1`、每回合 `+1`）驱动每日一发爆裂魔法；惠惠开局通过 Lua `SetTech(idx, true)` 无视前置免费解锁 10 项科技（`TECH_ASTROLOGY`、`TECH_WRITING`、`TECH_MASONRY`、`TECH_MILITARY_ENGINEERING`、`TECH_SIEGE_TACTICS`、`TECH_GUNPOWDER`、`TECH_BALLISTICS`、`TECH_CHEMISTRY`、`TECH_NUCLEAR_FISSION`、`TECH_ROCKETRY`）。豆之助进化判定仅取**市政树时代**。
 - **达克尼斯外交**：被**任何文明**宣战时好感 `+15`；与任意已遇见的主要文明处于交战状态时，每回合对其好感额外 `+2`（上限 `+20`）。
 - **和真能力调整**：移除 `EFFECT_ADJUST_CITY_CAN_PURCHASE_DISTRICTS` 区域金币购买权限，替换为帝国所有城市金币产出 `+20%` 的标准 `Modifier`。

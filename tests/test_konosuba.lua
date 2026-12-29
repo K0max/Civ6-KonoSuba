@@ -116,35 +116,44 @@ KS.flare(p);assert(units[1].damage==9 and p.CHOMUSUKE_SLEEP_TURNS==0)
 p.CHOMUSUKE_STAGE=3; units[1].x=22; units[1].y=0
 assert(KS.aim(p,c,plot(24,0),units[1]))
 units[1].x=0; units[1].y=0
--- Verify Soul Devouring (+1 Combat Strength from adjacent unit death)
+-- Only the killer earns growth. A combat report and a kill event can overlap.
 PlayerManager={GetAliveMajors=function() return {p} end}
-local barbUnit=obj{x=1,y=0,GetType=function() return 'UNIT_WARRIOR' end}
-Players[63]={IsBarbarian=function() return true end,GetUnits=function() return {FindID=function() return barbUnit end} end}
-callbacks.UnitKilledInCombat(63,1,0,0)
-callbacks.UnitDamageChanged(63,1,100)
-assert(p.CHOMUSUKE_BARB_STR==1 and p.CHOMUSUKE_BONUS_STR==1 and units[1].ab.ABILITY_KS_CHOMUSUKE_STR_1==1)
-ComponentType={UNIT=1}
-CombatResultParameters={ATTACKER=1,DEFENDER=2,ID=3,LOCATION=4,FINAL_DAMAGE_TO=5,MAX_HIT_POINTS=6}
-local function casualty(id,x)
-  callbacks.Combat({[2]={[3]={type=1,player=63,id=id},[5]=100,[6]=100},[4]={x=x,y=0}})
-end
-casualty(1,1)
-casualty(2,2)
-assert(p.CHOMUSUKE_BONUS_STR==1)
-casualty(3,1)
-assert(units[1].ab.ABILITY_KS_CHOMUSUKE_STR_2==1 and units[1].ab.ABILITY_KS_CHOMUSUKE_STR_1==0)
-for i=4,15 do casualty(i,1) end
-assert(p.CHOMUSUKE_BONUS_STR==10)
+Players[63]={IsBarbarian=function() return true end}
 Players[2]={IsBarbarian=function() return false end}
-UnitManager.Kill=function(u) u.dead=true end
-for i=1,21 do
-  local target=obj{x=1,y=0,GetDamage=function() return 0 end,GetOwner=function() return 2 end}
-  function target:GetID() return i end
-  KS.hurt(target,100)
-  assert(target.dead)
+ComponentType={UNIT=1}
+CombatResultParameters={ATTACKER=1,DEFENDER=2,ID=3,LOCATION=4,FINAL_DAMAGE_TO=5,MAX_HIT_POINTS=6,DAMAGE_TO=7}
+local function duel(id,killerID,defending,damage)
+  local killer={[3]={type=1,player=0,id=killerID},[5]=0,[6]=100,[7]=0}
+  local target={[3]={type=1,player=63,id=id},[5]=damage,[6]=100,[7]=damage}
+  callbacks.Combat({defending and target or killer,defending and killer or target,[4]={x=12,y=0}})
 end
-assert(p.CHOMUSUKE_CIV_STR==20 and p.CHOMUSUKE_BONUS_STR==30)
-assert(units[1].ab.ABILITY_KS_CHOMUSUKE_STR_16==1)
+duel(1,9,false,100)
+callbacks.UnitKilledInCombat(63,1,0,9)
+duel(2,0,false,99)
+assert(not p.CHOMUSUKE_KILLS)
+duel(2,0,false,100)
+callbacks.UnitKilledInCombat(63,2,0,0)
+local function checkGrowth(kills)
+  local strength,moves=0,0
+  for key,count in pairs(units[1].ab) do
+    strength=strength+(tonumber(key:match('^ABILITY_KS_CHOMUSUKE_STR_(%d+)$')) or 0)*count
+    moves=moves+(tonumber(key:match('^ABILITY_KS_CHOMUSUKE_HUNT_(%d+)$')) or 0)*count
+  end
+  assert(p.CHOMUSUKE_KILLS==kills and strength==3*kills and moves==math.min(kills,15))
+end
+checkGrowth(1)
+duel(3,0,true,100)
+checkGrowth(2)
+for i=4,17 do
+  callbacks.UnitKilledInCombat(63,i,0,0)
+  checkGrowth(i-1)
+end
+for i=1,20 do callbacks.UnitKilledInCombat(2,i,0,0) end
+checkGrowth(36)
+units[1]=nil
+callbacks.PlayerTurnActivated(0)
+checkGrowth(36)
+UnitManager.Kill=function(u) u.dead=true end
 local district={}
 function CityManager.GetDistrictAt(x,y) if x==0 and y==0 then return district end end
 assert(KS.center(c)==district)
@@ -154,7 +163,7 @@ callbacks.CityProjectCompleted(0,0,2)
 assert(stock==1 and p.MEGUMIN_EXPLOSION_CD==0 and p.MEGUMIN_OVERCHARGE==true)
 assert(KS.range(true,true,true)==36)
 p.AXEL_OWNED_RELICS='RELIC_MEGUMIN_EYEPATCH,'
-units[1].x=34; units[1].y=0
+p.CHOMUSUKE_STAGE=3; units[1].x=34; units[1].y=0
 assert(KS.aim(p,c,plot(36,0),units[1]))
 units[1].x=0; units[1].y=0
 -- A real cast must break both layers, even on adjacent city centers.
@@ -178,12 +187,25 @@ function CityManager.GetDistrictAt(x,y) if y==0 then return forts[x] end end
 function p:GetDiplomacy() return self end
 function p:IsAtWarWith(id) return id==2 end
 function p:IsBarbarian() return false end
-function GameConfiguration.GetValue() return false end
+local oldUnits=Units.GetUnitsInPlot
+local victims={}
+for owner=0,2 do
+  victims[owner]=obj{GetOwner=function() return owner end,GetType=function() return 'UNIT_WARRIOR' end,
+    GetDamage=function() return 0 end,ChangeDamage=function(self,n) self.damage=n end}
+end
+function Units.GetUnitsInPlot(q)
+  if q:GetY()~=0 then return {} end
+  local v=victims[q:GetX()-10]
+  return v and {v} or {}
+end
 c.CITY_EXHAUSTED_TURNS=0; cast(12)
+Units.GetUnitsInPlot=oldUnits
+assert(victims[0].damage==50 and victims[1].damage==80 and victims[2].dead)
+checkGrowth(36)
 assert(forts[12].hp[1]==300 and forts[12].hp[2]==200 and forts[12].population==4)
 assert(forts[13].hp[1]==300 and forts[13].population==1)
 assert(forts[11].hp[1]==300 and forts[11].hp[2]==120)
-assert(forts[10].hp[1]==50 and forts[16].hp[1]==50)
+assert(forts[10].hp[1]==300 and forts[10].population==4 and forts[16].hp[1]==50)
 assert(p.MEGUMIN_OVERCHARGE==false)
 role='KAZUMA';callbacks.GoodyHutReward(0);assert(p.balance==150)
 function c:IsCapital() return true end

@@ -346,31 +346,6 @@ def register():
                 SortIndex=10 + j,
             )
         db.section = "Leaders"
-    db.section = "Config"
-    row(
-        "Parameters",
-        Key1="Ruleset",
-        Key2="RULESET_EXPANSION_2",
-        ParameterId="KS_MeguminFriendlyFire",
-        Name=loc(
-            "KS_MEGUMIN_FRIENDLY_FIRE_NAME",
-            "惠惠爆裂魔法友军伤害",
-            "Megumin Explosion Friendly Fire",
-        ),
-        Description=loc(
-            "KS_MEGUMIN_FRIENDLY_FIRE_DESCRIPTION",
-            "启用后，惠惠的爆裂魔法将同时波及范围内的友军、中立单位、城市与改良设施。",
-            "When enabled, Megumin's Explosion Magic also damages friendly and neutral units, cities, and improvements within the blast radius.",
-        ),
-        Domain="bool",
-        DefaultValue=0,
-        ConfigurationGroup="Game",
-        ConfigurationId="MEGUMIN_FRIENDLY_FIRE",
-        GroupId="AdvancedOptions",
-        SortIndex=2090,
-    )
-    db.section = "Leaders"
-
     yields(water, {"FAITH": 15, "SCIENCE": -5}, True)
     fresh = group("FRESH", req("FRESH", "PLOT_IS_FRESH_WATER"))
     mod(water, "PLAYER_CITIES_ADJUST_POLICY_HOUSING", 2, fresh)
@@ -500,8 +475,8 @@ def register():
             circle,
             "爆裂魔法阵",
             "Explosion Magic Circle",
-            "惠惠特色市中心建筑。选中拥有此建筑的城市后可点击界面按钮施放“爆裂魔法”。每回合恢复 1 点爆裂魔力（上限 1，每日一发），发射消耗 1 点魔力；基础射程 12 单元格（目标位于 3 阶及以上豆之助附近视野内时延伸至 24 单元格；持有遗物“惠惠的眼罩”再 +6 单元格；完成“爆裂咏唱”使下次发射再 +6 单元格，最高 36 单元格）。[NEWLINE][NEWLINE]爆炸波及目标及周围 3 单元格：对范围内敌对单位造成伤害（中心 100 点、1 环 80 点、2 环 50 点、3 环 30 点；可在高级游戏设置中开启友军伤害），摧毁敌城全部城防并使其 [ICON_Citizen] 人口减半（至少保留 1），同时掠夺范围内改良设施，不产生核辐射。施放后发射城市进入 2 回合疲惫状态（-35% [ICON_Production] 生产力、[ICON_Science] 科技值与 [ICON_Culture] 文化值，-6 城市内防，期间无法施放）。首次施放将定向获得专属遗物“惠惠的眼罩”。",
-            "A City Center building unique to Megumin. Select a city with this building to cast Explosion Magic via the interface button. Restores 1 Mana per turn (max 1; cast once per turn). Base range 12 tiles (extended to 24 near Stage 3+ Chomusuke, +6 with Megumin's Eyepatch, and +6 from Explosion Chant Overcharge, up to 36 tiles).[NEWLINE][NEWLINE]Blasts a 3-tile radius: deals damage to hostile units (100 center, 80 ring 1, 50 ring 2, 30 ring 3; friendly fire can be enabled in Advanced Setup), zeroes all affected city defenses, halves [ICON_Citizen] Population (min 1), and pillages improvements without creating fallout. The casting city becomes exhausted for 2 turns (-35% [ICON_Production] Production, [ICON_Science] Science, and [ICON_Culture] Culture; -6 inner defense; cannot cast). First cast grants Megumin's Eyepatch.",
+            "惠惠特色市中心建筑。选中拥有此建筑的城市后可点击界面按钮施放“爆裂魔法”。每回合恢复 1 点爆裂魔力（上限 1，每日一发），发射消耗 1 点魔力；基础射程 12 单元格（目标位于 3 阶及以上豆之助附近视野内时延伸至 24 单元格；持有遗物“惠惠的眼罩”再 +6 单元格；完成“爆裂咏唱”使下次发射再 +6 单元格，最高 36 单元格）。[NEWLINE][NEWLINE]爆炸波及目标及周围 3 单元格：对所有单位造成伤害，包括己方、友方和中立单位（中心 100 点、1 环 80 点、2 环 50 点、3 环 30 点），摧毁范围内所有城市的城防并使其 [ICON_Citizen] 人口减半（至少保留 1），同时掠夺范围内改良设施，不产生核辐射。施放后发射城市进入 2 回合疲惫状态（-35% [ICON_Production] 生产力、[ICON_Science] 科技值与 [ICON_Culture] 文化值，-6 城市内防，期间无法施放）。首次施放将定向获得专属遗物“惠惠的眼罩”。",
+            "A City Center building unique to Megumin. Select a city with this building to cast Explosion Magic via the interface button. Restores 1 Mana per turn (max 1; cast once per turn). Base range 12 tiles (extended to 24 near Stage 3+ Chomusuke, +6 with Megumin's Eyepatch, and +6 from Explosion Chant Overcharge, up to 36 tiles).[NEWLINE][NEWLINE]Blasts a 3-tile radius: damages all units, including your own, allied and neutral units (100 center, 80 ring 1, 50 ring 2, 30 ring 3), zeroes all affected city defenses, halves [ICON_Citizen] Population (min 1), and pillages improvements without creating fallout. The casting city becomes exhausted for 2 turns (-35% [ICON_Production] Production, [ICON_Science] Science, and [ICON_Culture] Culture; -6 inner defense; cannot cast). First cast grants Megumin's Eyepatch.",
         ),
         PrereqTech="TECH_MASONRY",
         Cost=80,
@@ -679,8 +654,8 @@ def register():
                     "Darkness's unique Medieval era melee unit that replaces the Man-At-Arms. Has 35 base [ICON_Strength] Combat Strength, gains an extra +10 [ICON_Strength] Combat Strength when defending (+25 total with leader ability), and grants +5 [ICON_Strength] Combat Strength on defense to adjacent friendly units.",
                 ),
                 19: (
-                    "惠惠唯一特色单位（不可训练/购买，建立 [ICON_Capital] 首都时免费生成，基础 [ICON_Strength] 战斗力 20，0 维护费）。[NEWLINE][NEWLINE]不死身回城：生命值归零时以 1 点生命值传送回 [ICON_Capital] 首都并进入虚弱休眠（1–3 阶 3 回合，4 阶 2 回合；期间移动力锁 0，每回合回复 30 点生命值）。[NEWLINE]魔力吞噬：相邻 1 单元格内每有任意单位阵亡（含被爆裂魔法击杀），永久 +1 [ICON_Strength] 战斗力（蛮族上限 +10，文明/城邦上限 +20，总计上限 +30）。[NEWLINE][NEWLINE]随玩家市政时代自动进化：1 阶（远古/古典）基础战力 20，无视树林雨林惩罚，驻守己方市中心时该城 +1 [ICON_Amenities] 宜居度、+2 [ICON_Culture] 文化值，水边烤鱼为最近己城 +1 [ICON_Food] 食物；2 阶（中世纪/文艺复兴）+15 [ICON_Strength] 战斗力、+1 [ICON_Movement] 移动力、+1 视野，无视丘陵/河流/悬崖/控制区；3 阶（工业/现代）再 +20 [ICON_Strength] 战斗力、+1 [ICON_Movement] 移动力，受伤不减战力，隐身并延伸爆裂射程至 24 格（眼罩 30 格）；4 阶（原子能/信息）再 +25 [ICON_Strength] 战斗力（基础达 80，叠满吞噬 110），相邻敌军 -5 [ICON_Strength] 战斗力、相邻敌城每回合 -4 忠诚度，休眠苏醒提供 +60 [ICON_Faith] 信仰值与 +60 [ICON_Culture] 文化值，存活非休眠时发射爆裂魔法有 25% 概率不消耗魔力。",
-                    "Megumin's unique unit (cannot be trained/purchased; spawns for free upon founding your [ICON_Capital] Capital, 20 base [ICON_Strength] Combat Strength, 0 maintenance).[NEWLINE][NEWLINE]Undying Retreat: Upon defeat, teleports with 1 HP to the [ICON_Capital] Capital and enters dormancy (3 turns at Stages 1–3, 2 turns at Stage 4; 0 Movement, heals 30 HP/turn).[NEWLINE]Mana Devour: Permanently gains +1 [ICON_Strength] Combat Strength whenever any unit dies within 1 tile (including Explosion kills; max +10 from Barbarians, +20 from Civs/City-States, +30 total).[NEWLINE][NEWLINE]Evolves across 4 Civic eras: Stage 1 (20 str) ignores Woods/Rainforest, grants +1 [ICON_Amenities] Amenity & +2 [ICON_Culture] Culture in friendly City Centers, and +1 [ICON_Food] Food near rivers/lakes/fishing boats; Stage 2 +15 [ICON_Strength] Combat Strength, +1 [ICON_Movement] Movement, +1 Sight, and ignores Hills, Rivers, Cliffs, and ZOC; Stage 3 +20 [ICON_Strength] Combat Strength, +1 [ICON_Movement] Movement, no wounded combat penalty, Stealth, and 24-tile Explosion spotting (30 with Eyepatch); Stage 4 +25 [ICON_Strength] Combat Strength (80 base, up to 110 with devour), -5 [ICON_Strength] Combat Strength to adjacent enemies, -4 Loyalty/turn to adjacent enemy cities, +60 [ICON_Faith] Faith & +60 [ICON_Culture] Culture on waking, and 25% chance when casting Explosion while awake to not consume Mana.",
+                    "惠惠唯一特色单位（不可训练/购买，建立 [ICON_Capital] 首都时免费生成，基础 [ICON_Strength] 战斗力 20，0 维护费）。[NEWLINE][NEWLINE]不死身回城：生命值归零时以 1 点生命值传送回 [ICON_Capital] 首都并进入虚弱休眠（1–3 阶 3 回合，4 阶 2 回合；期间移动力锁 0，每回合回复 30 点生命值）。[NEWLINE]魔力吞噬：豆之助每亲自击杀一个敌方单位（含防守反杀），永久获得 +3 [ICON_Strength] 近战战斗力（无上限）和 +1 [ICON_Movement] 移动力（最多额外 +15）。爆裂魔法击杀不计入成长。[NEWLINE][NEWLINE]随玩家市政时代自动进化：1 阶（远古/古典）基础战力 20，无视树林雨林惩罚，驻守己方市中心时该城 +1 [ICON_Amenities] 宜居度、+2 [ICON_Culture] 文化值，水边烤鱼为最近己城 +1 [ICON_Food] 食物；2 阶（中世纪/文艺复兴）+15 [ICON_Strength] 战斗力、+1 [ICON_Movement] 移动力、+1 视野，无视丘陵/河流/悬崖/控制区；3 阶（工业/现代）再 +20 [ICON_Strength] 战斗力、+1 [ICON_Movement] 移动力，受伤不减战力，隐身并延伸爆裂射程至 24 格（眼罩 30 格）；4 阶（原子能/信息）再 +25 [ICON_Strength] 战斗力（基础达 80，另计击杀加成），相邻敌军 -5 [ICON_Strength] 战斗力、相邻敌城每回合 -4 忠诚度，休眠苏醒提供 +60 [ICON_Faith] 信仰值与 +60 [ICON_Culture] 文化值，存活非休眠时发射爆裂魔法有 25% 概率不消耗魔力。",
+                    "Megumin's unique unit (cannot be trained/purchased; spawns for free upon founding your [ICON_Capital] Capital, 20 base [ICON_Strength] Combat Strength, 0 maintenance).[NEWLINE][NEWLINE]Undying Retreat: Upon defeat, teleports with 1 HP to the [ICON_Capital] Capital and enters dormancy (3 turns at Stages 1–3, 2 turns at Stage 4; 0 Movement, heals 30 HP/turn).[NEWLINE]Mana Devour: Each enemy unit Chomusuke kills in combat, including on defense, permanently grants +3 [ICON_Strength] Combat Strength (uncapped) and +1 [ICON_Movement] Movement (up to +15). Explosion kills do not count.[NEWLINE][NEWLINE]Evolves across 4 Civic eras: Stage 1 (20 str) ignores Woods/Rainforest, grants +1 [ICON_Amenities] Amenity & +2 [ICON_Culture] Culture in friendly City Centers, and +1 [ICON_Food] Food near rivers/lakes/fishing boats; Stage 2 +15 [ICON_Strength] Combat Strength, +1 [ICON_Movement] Movement, +1 Sight, and ignores Hills, Rivers, Cliffs, and ZOC; Stage 3 +20 [ICON_Strength] Combat Strength, +1 [ICON_Movement] Movement, no wounded combat penalty, Stealth, and 24-tile Explosion spotting (30 with Eyepatch); Stage 4 +25 [ICON_Strength] Combat Strength (80 before kill bonuses), -5 [ICON_Strength] Combat Strength to adjacent enemies, -4 Loyalty/turn to adjacent enemy cities, +60 [ICON_Faith] Faith & +60 [ICON_Culture] Culture on waking, and 25% chance when casting Explosion while awake to not consume Mana.",
                 ),
             }[idx],
         )
@@ -703,6 +678,10 @@ def register():
         ("KS_CAT2_STR", "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH", 15),
         ("KS_CAT3_STR", "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH", 20),
         ("KS_CAT3_MOVE", "MODIFIER_PLAYER_UNIT_ADJUST_MOVEMENT", 1),
+        *(
+            (f"KS_CAT_HUNT_MOVE_{n}", "MODIFIER_PLAYER_UNIT_ADJUST_MOVEMENT", n)
+            for n in (1, 2, 4, 8)
+        ),
         ("KS_CAT4_STR", "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH", 25),
     ]:
         row("Modifiers", ModifierId=mid, ModifierType=mtype)
@@ -725,6 +704,7 @@ def register():
             "KS_CAT3_STR",
         ],
         "CHOMUSUKE4": ["KS_CAT4_STR"],
+        **{f"CHOMUSUKE_HUNT_{n}": [f"KS_CAT_HUNT_MOVE_{n}"] for n in (1, 2, 4, 8)},
         "SPY": ["SPY_CAT_BURGLAR", "SPY_CON_ARTIST"],
     }.items():
         ability = "ABILITY_KS_" + key

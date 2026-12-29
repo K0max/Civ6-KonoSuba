@@ -1,7 +1,6 @@
 local F=KS
 local cd='MEGUMIN_EXPLOSION_CD'
 local sleep='CHOMUSUKE_SLEEP_TURNS'
-local strBits={16,8,4,2,1}
 local freeTechs={
   'TECH_ASTROLOGY','TECH_WRITING','TECH_MASONRY','TECH_MILITARY_ENGINEERING',
   'TECH_SIEGE_TACTICS','TECH_GUNPOWDER','TECH_BALLISTICS','TECH_CHEMISTRY',
@@ -20,13 +19,20 @@ end
 local function applyStage(u,stage)
   for i=1,4 do setAb(u,'ABILITY_KS_CHOMUSUKE'..i,i<=stage) end
 end
-local function applyBonusStr(u,total)
-  local rem=math.max(0,math.min(30,total or 0))
-  for _,bit in ipairs(strBits) do
-    local on=rem>=bit
-    if on then rem=rem-bit end
-    setAb(u,'ABILITY_KS_CHOMUSUKE_STR_'..bit,on)
+-- Each ability is a switch. Combine powers of two across the positive
+-- signed 32-bit modifier range without adding a gameplay strength cap.
+local function applyBits(u,prefix,value,count)
+  local bit=1
+  for i=1,count do
+    setAb(u,prefix..bit,value%2==1)
+    value=math.floor(value/2)
+    bit=bit*2
   end
+end
+local function applyGrowth(p,u)
+  local kills=F.prop(p,'CHOMUSUKE_KILLS')
+  applyBits(u,'ABILITY_KS_CHOMUSUKE_STR_',kills*3,31)
+  applyBits(u,'ABILITY_KS_CHOMUSUKE_HUNT_',math.min(15,kills),4)
 end
 -- Evolution depends strictly on Civic era.
 local function calcStage(p)
@@ -51,7 +57,7 @@ local function spawn(p,reborn)
     p:SetProperty('KS_CAT',true)
     p:SetProperty('KS_CAT_DIED',false)
     applyStage(u,stage)
-    applyBonusStr(u,F.prop(p,'CHOMUSUKE_BONUS_STR'))
+    applyGrowth(p,u)
     if reborn then
       print('[KonoSuba] chomusuke respawned in capital')
       if u.SetDamage then u:SetDamage(99) elseif u.ChangeDamage then u:ChangeDamage(99) end
@@ -75,67 +81,47 @@ F.on(Events.CityInitialized,'cat_start',function(id)
     first(p)
   end
 end)
--- Damage, combat results and the kill event can all describe the same casualty.
+-- Some rulesets report the same kill through both combat events.
 local casualties={}
 F.on(Events.TurnBegin,'cat_reset',function() casualties={} end)
-local function devourAt(owner,id,x,y)
-  if not x or not y or x<0 or y<0 then return end
+local function creditKill(owner,id,killer,killerID)
+  if killer==nil or killerID==nil or owner==killer or not Players[owner] or F.role(killer)~='MEGUMIN' then return end
+  local p=Players[killer]
+  local cat=F.chomusuke(p)
+  if not cat or cat:GetID()~=killerID then return end
   local key=owner..':'..id
   if casualties[key] then return end
   casualties[key]=true
-  local barb=Players[owner]:IsBarbarian()
-  local stat=barb and 'CHOMUSUKE_BARB_STR' or 'CHOMUSUKE_CIV_STR'
-  for _,p in ipairs(PlayerManager.GetAliveMajors()) do
-    if F.role(p:GetID())=='MEGUMIN' then
-      local cat=F.chomusuke(p)
-      if cat and not (owner==p:GetID() and cat:GetID()==id)
-          and Map.GetPlotDistance(cat:GetX(),cat:GetY(),x,y)<=1
-          and F.prop(p,stat)<(barb and 10 or 20) then
-        p:SetProperty(stat,F.prop(p,stat)+1)
-        local total=F.prop(p,'CHOMUSUKE_BARB_STR')+F.prop(p,'CHOMUSUKE_CIV_STR')
-        p:SetProperty('CHOMUSUKE_BONUS_STR',total)
-        applyBonusStr(cat,total)
-      end
-    end
-  end
+  p:SetProperty('CHOMUSUKE_KILLS',F.prop(p,'CHOMUSUKE_KILLS')+1)
+  applyGrowth(p,cat)
 end
-F.on(Events.UnitDamageChanged,'cat_damage',function(owner,id,damage)
-  if damage<100 then return end
-  local u=Players[owner]:GetUnits():FindID(id)
-  if u then devourAt(owner,id,u:GetX(),u:GetY()) end
-end)
 local function refreshStage(id)
   if F.role(id)~='MEGUMIN' then return end
   local p=Players[id]
   local stage=calcStage(p)
   local cat=F.chomusuke(p)
-  if cat then applyStage(cat,stage); applyBonusStr(cat,F.prop(p,'CHOMUSUKE_BONUS_STR')) end
+  if cat then applyStage(cat,stage); applyGrowth(p,cat) end
 end
 F.on(Events.CivicCompleted,'cat_civic',refreshStage)
 F.on(Events.Combat,'cat_devour_combat',function(result)
   local k=CombatResultParameters
-  local pos=result and result[k.LOCATION]
-  if not pos then return end
-  for _,side in pairs({result[k.ATTACKER],result[k.DEFENDER]}) do
-    local unit=side[k.ID]
-    if unit and unit.type==ComponentType.UNIT and Players[unit.player]
-        and side[k.MAX_HIT_POINTS] and side[k.MAX_HIT_POINTS]>0
-        and (side[k.FINAL_DAMAGE_TO] or 0)>=side[k.MAX_HIT_POINTS] then
-      devourAt(unit.player,unit.id,pos.x,pos.y)
-    end
+  local a,d=result[k.ATTACKER],result[k.DEFENDER]
+  if not a or not d then return end
+  local attacker,defender=a[k.ID],d[k.ID]
+  if not attacker or not defender or attacker.type~=ComponentType.UNIT or defender.type~=ComponentType.UNIT then return end
+  local function defeated(side)
+    local hp=side[k.MAX_HIT_POINTS]
+    return hp and hp>0 and (side[k.FINAL_DAMAGE_TO] or 0)>=hp
   end
+  if defeated(d) then creditKill(defender.player,defender.id,attacker.player,attacker.id) end
+  if defeated(a) then creditKill(attacker.player,attacker.id,defender.player,defender.id) end
 end)
 F.on(Events.UnitKilledInCombat,'cat_death',function(killedPlayer,killedUnit,killerPlayer,killerUnit)
+  creditKill(killedPlayer,killedUnit,killerPlayer,killerUnit)
+  if F.role(killedPlayer)~='MEGUMIN' then return end
   local victim=Players[killedPlayer]
-  if not victim then return end
-  local u=victim:GetUnits():FindID(killedUnit)
-  if u then
-    if F.role(killedPlayer)=='MEGUMIN' and u:GetType()==GameInfo.Units.UNIT_CHOMUSUKE.Index then
-      victim:SetProperty('KS_CAT_DIED',true)
-      return
-    end
-    devourAt(killedPlayer,killedUnit,u:GetX(),u:GetY())
-  elseif F.role(killedPlayer)=='MEGUMIN' and victim:GetProperty('KS_CAT') and not F.chomusuke(victim) then
+  local cat=F.chomusuke(victim)
+  if victim:GetProperty('KS_CAT') and (not cat or cat:GetID()==killedUnit) then
     victim:SetProperty('KS_CAT_DIED',true)
   end
 end)
@@ -147,7 +133,7 @@ F.on(Events.PlayerTurnActivated,'cat_respawn',function(id)
     if not F.chomusuke(p) then spawn(p,true) end
   else
     local cat=F.chomusuke(p)
-    if cat then applyBonusStr(cat,F.prop(p,'CHOMUSUKE_BONUS_STR')) end
+    if cat then applyGrowth(p,cat) end
   end
 end)
 local function grantFreeTechs(p)
@@ -185,7 +171,7 @@ function F.flare(p)
   local debuffed={}
   if cat then
     applyStage(cat,stage)
-    applyBonusStr(cat,F.prop(p,'CHOMUSUKE_BONUS_STR'))
+    applyGrowth(p,cat)
     local sleeping=F.prop(p,sleep)
     if sleeping>0 then
       if cat.ChangeDamage and cat.GetDamage then cat:ChangeDamage(-math.min(30,cat:GetDamage())) end
@@ -238,11 +224,10 @@ function F.flare(p)
 end
 function F.hurt(u,n)
   if u:GetDamage()+n>=100 then
-    local x,y,owner=u:GetX(),u:GetY(),u:GetOwner()
+    local owner=u:GetOwner()
     local isCat=F.role(owner)=='MEGUMIN' and u:GetType()==GameInfo.Units.UNIT_CHOMUSUKE.Index
-    local id=u:GetID()
     UnitManager.Kill(u)
-    if isCat then Players[owner]:SetProperty('KS_CAT_DIED',true) else devourAt(owner,id,x,y) end
+    if isCat then Players[owner]:SetProperty('KS_CAT_DIED',true) end
   else
     u:ChangeDamage(n)
   end
@@ -260,9 +245,9 @@ local function halvePopulation(city)
   local pop=city:GetPopulation()
   if pop>1 then city:ChangePopulation(math.floor(pop/2)-pop) end
 end
-local function strikeDistrict(x,y,allowed)
+local function strikeDistrict(x,y)
   local district=CityManager.GetDistrictAt(x,y)
-  if district and allowed(district:GetOwner()) then
+  if district then
     F.safe('blast walls',breakDefense,district,DefenseTypes.DISTRICT_OUTER)
     if district:GetType()==GameInfo.Districts.DISTRICT_CITY_CENTER.Index then
       F.safe('blast garrison',breakDefense,district,DefenseTypes.DISTRICT_GARRISON)
@@ -270,15 +255,12 @@ local function strikeDistrict(x,y,allowed)
     end
   end
 end
-local function strike(p,q,d)
-  local function allowed(id)
-    return p:GetDiplomacy():IsAtWarWith(id) or Players[id]:IsBarbarian() or GameConfiguration.GetValue('MEGUMIN_FRIENDLY_FIRE')==true
-  end
-  F.safe('blast district',strikeDistrict,q:GetX(),q:GetY(),allowed)
+local function strike(q,d)
+  F.safe('blast district',strikeDistrict,q:GetX(),q:GetY())
   for _,u in ipairs(Units.GetUnitsInPlot(q)) do
-    if allowed(u:GetOwner()) then F.safe('blast unit',F.hurt,u,F.damage(d)) end
+    F.safe('blast unit',F.hurt,u,F.damage(d))
   end
-  if q:GetImprovementType()>=0 and not q:IsImprovementPillaged() and (q:GetOwner()<0 or allowed(q:GetOwner())) then
+  if q:GetImprovementType()>=0 and not q:IsImprovementPillaged() then
     ImprovementBuilder.SetImprovementPillaged(q,true)
   end
 end
@@ -294,7 +276,7 @@ function F.cast(id,args)
   local cat=F.chomusuke(p)
   local freeCast=cat and F.prop(p,'CHOMUSUKE_STAGE')>=4 and F.prop(p,sleep)==0 and Game.GetRandNum(100,'KonoSuba recharge')<25
   p:SetProperty(cd,freeCast and 0 or 1); p:SetProperty('MEGUMIN_OVERCHARGE',false); F.mana(p)
-  F.each(q:GetX(),q:GetY(),3,function(tile,d) F.safe('blast tile',strike,p,tile,d) end)
+  F.each(q:GetX(),q:GetY(),3,function(tile,d) F.safe('blast tile',strike,tile,d) end)
   F.safe('exhaust',F.buff,c,'EXHAUST',2)
   local chants={'Explosion!!','吾名惠惠！爆裂魔法！','黑炎啊，化为灰烬吧！','红魔族最强之术——爆裂！'}
   local line=chants[1+Game.GetRandNum(#chants,'KonoSuba chant')]
