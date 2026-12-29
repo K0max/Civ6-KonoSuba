@@ -1,4 +1,5 @@
 import argparse
+import io
 import json
 import os
 import tempfile
@@ -11,6 +12,9 @@ from konosuba import workshop
 
 class WorkshopTest(unittest.TestCase):
     def setUp(self):
+        output = patch("sys.stdout", new_callable=io.StringIO)
+        self.output = output.start()
+        self.addCleanup(output.stop)
         parser = argparse.ArgumentParser()
         workshop.configure(parser)
         self.args = parser.parse_args
@@ -25,6 +29,8 @@ class WorkshopTest(unittest.TestCase):
     def test_offline_is_default(self):
         workshop.publish(self.args(["--item-id", "123", "--titles-only"]))
         self.steam.assert_not_called()
+        self.assertTrue(self.output.getvalue().isascii())
+        self.assertIn("schinese title:", self.output.getvalue())
 
     def test_read_only_check(self):
         workshop.publish(self.args(["--check-steam", "--titles-only"]))

@@ -152,7 +152,11 @@ def publish(options):
         item or ("new private item" if options.create else "(no target)"),
     )
     for update in updates:
-        print(update["language"], update["title"])
+        title = update["title"]
+        if sys.stdout.isatty() and not options.submit:
+            print(update["language"], title)
+        else:
+            print(f"{update['language']} title: {len(title.encode())} UTF-8 bytes")
     staging = Path(".cache/workshop").resolve()
     staging.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=staging) as tmp:

@@ -32,8 +32,8 @@ function F.float(msg,x,y)
     pcall(function() Game.AddWorldViewText(0,msg,x,y,0) end)
   end
 end
-function F.notice(p,msg)
-  print('[KonoSuba] '..msg)
+function F.notice(p,msg,logMessage)
+  print('[KonoSuba] '..logMessage)
   if NotificationManager and NotificationTypes and NotificationTypes.USER_DEFINED_1 then
     pcall(function() NotificationManager.SendNotification(p:GetID(),NotificationTypes.USER_DEFINED_1,msg,'KonoSuba') end)
   end
@@ -89,7 +89,8 @@ local function placeRelic(p,key)
       local dig=p:GetProperty('KS_PENDING_'..key)=='dig'
       p:SetProperty('KS_PENDING_'..key,false)
       local name=Locale.Lookup('LOC_KS_'..key)
-      F.notice(p,dig and Locale.Lookup('LOC_KS_DIG_FOUND',name) or name)
+      F.notice(p,dig and Locale.Lookup('LOC_KS_DIG_FOUND',name) or name,
+        (dig and 'Archaeology relic collected: ' or 'Relic collected: ')..key)
       return true
     end
   end
@@ -144,7 +145,8 @@ local function artifactCreated(id,creator,x,y,building,work)
   p:SetProperty('KS_PENDING_'..key,'dig')
   F.flushRelics(p)
   if p:GetProperty('KS_PENDING_'..key) then
-    F.notice(p,Locale.Lookup('LOC_KS_DIG_PENDING',Locale.Lookup('LOC_KS_'..key)))
+    F.notice(p,Locale.Lookup('LOC_KS_DIG_PENDING',Locale.Lookup('LOC_KS_'..key)),
+      'Archaeology relic pending: '..key)
   end
 end
 F.on(Events.GreatWorkCreated,'archaeology',artifactCreated)

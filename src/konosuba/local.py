@@ -61,7 +61,7 @@ def status():
             raise RuntimeError(
                 f"Check installation and restart game. Registry differences: {files ^ expected}"
             )
-        print("游戏已登记文件", len(files))
+        print("Registered mod files:", len(files))
         for table, kind, phase in (
             ("Settings", "Setting", "FrontEnd"),
             ("Components", "Component", "InGame"),
@@ -78,7 +78,10 @@ def status():
             WHERE Selected=1 AND ModRowId=?""",
             row,
         ).fetchone()
-        print("当前模组组", ("禁用" if setting[0] else "启用") if setting else "没有显式启用记录")
+        print(
+            "Selected mod group:",
+            ("disabled" if setting[0] else "enabled") if setting else "no explicit setting",
+        )
     logs = data_path() / "Logs"
     modlog = logs / "Modding.log"
     if modlog.exists():
@@ -89,13 +92,15 @@ def status():
             expected_sql = [e.text for e in info.findall("./InGameActions/UpdateDatabase/File")]
             missing = [f for f in expected_sql if f"Loading {f}" not in block]
             if missing or "Error Loading SQL" in block:
-                raise RuntimeError(f"玩法 SQL 加载失败。检查是否更新后未重启游戏。缺少 {missing}")
-            print("本次启动已加载玩法 SQL", len(expected_sql))
+                raise RuntimeError(
+                    f"Gameplay SQL failed to load. Restart the game after updating. Missing: {missing}"
+                )
+            print("Gameplay SQL files loaded this session:", len(expected_sql))
         else:
-            print("本次启动尚未加载本模组的对局数据")
+            print("Gameplay data has not loaded this session.")
     log = logs / "Lua.log"
     text = log.read_text("utf8", errors="replace") if log.exists() else ""
-    print("Lua 加载标记", "已找到" if "[KonoSuba] loaded" in text else "未找到")
+    print("Lua load marker:", "found" if "[KonoSuba] loaded" in text else "not found")
     # Don't misreport a previous launch's native crash as a current Lua failure.
     engine = logs / "Engine.log"
     if engine.exists():
@@ -120,7 +125,9 @@ def status():
             )
             if session and session in saved.read_bytes().splitlines():
                 report = json.loads(header.read_text("utf-8-sig"))
-                print("当前游戏进程崩溃", report.get("Application"), report.get("Message"), header)
+                print(
+                    "Game crash detected:", report.get("Application"), report.get("Message"), header
+                )
                 break
 
 
@@ -187,7 +194,7 @@ def deploy(src, files, mods, backup_dir=None):
         raise ValueError("Choose a separate Mods folder")
     mods.mkdir(parents=True, exist_ok=True)
     if dest.is_symlink() or dest.is_junction():
-        raise ValueError("目标是链接，已停止")
+        raise ValueError("Refusing to deploy to a symlink or junction")
     uid = ET.parse(src / info).getroot().get("id")
     previous = dest
     for candidate in mods.glob("*/*.modinfo"):
@@ -204,15 +211,15 @@ def deploy(src, files, mods, backup_dir=None):
             previous = folder
     if dest.exists():
         if ET.parse(dest / info).getroot().get("id") != ET.parse(src / info).getroot().get("id"):
-            raise ValueError("目标目录属于其他模组")
+            raise ValueError("Destination belongs to a different mod")
         if all(
             (dest / f).is_file() and (dest / f).read_bytes() == (src / f).read_bytes()
             for f in files
         ) and sum(p.is_file() for p in dest.rglob("*")) == len(files):
-            print("部署已是最新版本", dest)
+            print("Deployment already up to date:", dest)
             return
     if game_running(mods):
-        raise RuntimeError("文明 VI 正在运行，当前游戏缓存了资源清单。请退出游戏后再部署。")
+        raise RuntimeError("Civilization VI is running. Exit the game before deploying.")
     tmp = mods / (".konosuba-stage-" + uuid4().hex)
     tmp.mkdir()
     old = tmp / "previous"
@@ -241,7 +248,7 @@ def deploy(src, files, mods, backup_dir=None):
                     and p.read_bytes() != (backup / p.relative_to(previous)).read_bytes()
                 ):
                     raise OSError("Backup mismatch")
-            print("旧版本备份", backup)
+            print("Previous version backed up to:", backup)
             rename_for_deploy(previous, old)
         try:
             rename_for_deploy(stage, dest)
@@ -252,7 +259,7 @@ def deploy(src, files, mods, backup_dir=None):
     finally:
         if not old.exists() or dest.exists():
             shutil.rmtree(tmp)
-    print("部署完成", dest)
+    print("Deployed to:", dest)
 
 
 def deploy_from_checkout():
