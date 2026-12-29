@@ -1,0 +1,167 @@
+[
+  {
+    "id": "kazuma",
+    "role": "leader",
+    "name_zh": "佐藤和真",
+    "name_ja": "カズマ",
+    "source_url": "https://konosuba.com/3rd/character/img/kazuma.png",
+    "file": "assets/images/leaders/kazuma.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 103870
+  },
+  {
+    "id": "aqua",
+    "role": "leader",
+    "name_zh": "阿库娅",
+    "name_ja": "アクア",
+    "source_url": "https://konosuba.com/3rd/character/img/aqua.png",
+    "file": "assets/images/leaders/aqua.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 137957
+  },
+  {
+    "id": "megumin",
+    "role": "leader",
+    "name_zh": "惠惠",
+    "name_ja": "めぐみん",
+    "source_url": "https://konosuba.com/3rd/character/img/megumin.png",
+    "file": "assets/images/leaders/megumin.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 133810
+  },
+  {
+    "id": "darkness",
+    "role": "leader",
+    "name_zh": "达克尼斯",
+    "name_ja": "ダクネス",
+    "source_url": "https://konosuba.com/3rd/character/img/darkness.png",
+    "file": "assets/images/leaders/darkness.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 164526
+  },
+  {
+    "id": "wiz",
+    "role": "governor",
+    "name_zh": "维兹",
+    "name_ja": "ウィズ",
+    "source_url": "https://konosuba.com/3rd/character/img/wiz.png",
+    "file": "assets/images/governors/wiz.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 138817
+  },
+  {
+    "id": "vanir",
+    "role": "governor",
+    "name_zh": "巴尼尔",
+    "name_ja": "バニル",
+    "source_url": "https://konosuba.com/3rd/character/img/vanir.png",
+    "file": "assets/images/governors/vanir.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 103979
+  },
+  {
+    "id": "iris",
+    "role": "governor",
+    "name_zh": "爱丽丝",
+    "name_ja": "アイリス",
+    "source_url": "https://konosuba.com/3rd/character/img/iris.png",
+    "file": "assets/images/governors/iris.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 107031
+  },
+  {
+    "id": "yunyun",
+    "role": "governor",
+    "name_zh": "芸芸",
+    "name_ja": "ゆんゆん",
+    "source_url": "https://konosuba.com/3rd/character/img/yunyun.png",
+    "file": "assets/images/governors/yunyun.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 104510
+  },
+  {
+    "id": "chris",
+    "role": "governor",
+    "name_zh": "克里斯",
+    "name_ja": "クリス",
+    "source_url": "https://konosuba.com/3rd/character/img/chris.png",
+    "file": "assets/images/governors/chris.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 96417
+  },
+  {
+    "id": "luna",
+    "role": "governor",
+    "name_zh": "露娜",
+    "name_ja": "ルナ",
+    "source_url": "https://konosuba.com/3rd/character/img/luna.png",
+    "file": "assets/images/governors/luna.png",
+    "width": 367,
+    "height": 669,
+    "bytes": 88170
+  },
+  {
+    "id": "cecily",
+    "role": "great_person",
+    "name_zh": "赛西莉",
+    "name_ja": "セシリー",
+    "source_url": "cropped from local cecily_setting.png",
+    "file": "assets/images/great_people/cecily.png",
+    "width": 488,
+    "height": 689,
+    "bytes": 215109
+  },
+  {
+    "id": "chomusuke",
+    "role": "unit",
+    "name_zh": "豆之助",
+    "name_ja": "ちょむすけ",
+    "source_url": "https://static.wikia.nocookie.net/konosuba/images/a/ad/Chomusuke_Anime.png",
+    "file": "assets/images/units/chomusuke.png",
+    "width": 370,
+    "height": 370,
+    "bytes": 62944
+  },
+  {
+    "id": "crimson_mage",
+    "role": "unit",
+    "name_zh": "红魔族法师（有惠）",
+    "name_ja": "あるえ",
+    "source_url": "https://konosuba.com/bakuen/character/img/arue.png",
+    "file": "assets/images/units/crimson_mage.png",
+    "width": 488,
+    "height": 689,
+    "bytes": 184458
+  },
+  {
+    "id": "crusader_darkness",
+    "role": "unit",
+    "name_zh": "达斯提尼斯十字骑士",
+    "name_ja": "ダクネス",
+    "source_url": "https://konosuba.com/1st/character/img/dakunes.png",
+    "file": "assets/images/units/crusader_darkness.png",
+    "width": 488,
+    "height": 689,
+    "bytes": 166686
+  },
+  {
+    "id": "axel_thief",
+    "role": "unit",
+    "name_zh": "盗贼",
+    "name_ja": "カズマ",
+    "source_url": "https://konosuba.com/1st/character/img/kazuma.png",
+    "file": "assets/images/units/axel_thief.png",
+    "width": 488,
+    "height": 689,
+    "bytes": 100600
+  }
+]

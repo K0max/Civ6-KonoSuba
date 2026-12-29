@@ -1,0 +1,130 @@
+[
+  {
+    "id": "civ_main_hajimari_no_machi",
+    "category": "civilization_main",
+    "title_ja": "始まりの街",
+    "usage": "阿克塞尔城、和平时期",
+    "source": "第一季 Vol.1 #10",
+    "file": "main/01_hajimari_no_machi.mp3"
+  },
+  {
+    "id": "civ_theme_tabidatsu",
+    "category": "civilization_theme",
+    "title_ja": "旅立つ我らに祝福を!",
+    "usage": "文明主题曲",
+    "source": "第一季 Vol.1 #15",
+    "file": "main/02_tabidatsu_worera_ni_shukufuku_wo.mp3"
+  },
+  {
+    "id": "civ_daily_nakama_to_tomo_ni",
+    "category": "civilization_main",
+    "title_ja": "仲間と共に",
+    "usage": "日常发展",
+    "source": "第一季 Vol.1 #28",
+    "file": "main/03_nakama_to_tomo_ni.mp3"
+  },
+  {
+    "id": "civ_peace_nemuru_machi",
+    "category": "civilization_main",
+    "title_ja": "眠る街",
+    "usage": "和平时期",
+    "source": "第一季 Vol.2 #17",
+    "file": "main/04_nemuru_machi.mp3"
+  },
+  {
+    "id": "civ_war_teki_no_shuurai",
+    "category": "civilization_main",
+    "title_ja": "敵の襲来",
+    "usage": "战争时期",
+    "source": "第一季 Vol.2 #10",
+    "file": "main/05_teki_no_shuurai.mp3"
+  },
+  {
+    "id": "civ_defense_heion_buji",
+    "category": "civilization_main",
+    "title_ja": "平穏無事な暮らしを守れ",
+    "usage": "防御战争",
+    "source": "第一季 Vol.2 #11",
+    "file": "main/06_heion_buji_na_kurashi_wo_mamore.mp3"
+  },
+  {
+    "id": "leader_aqua",
+    "category": "leader",
+    "title_ja": "癒しの女神様",
+    "usage": "阿库娅专属 BGM",
+    "source": "第一季 Vol.1 #14",
+    "file": "leaders/aqua_iyashi_no_megamisama.mp3"
+  },
+  {
+    "id": "leader_megumin",
+    "category": "leader",
+    "title_ja": "爆裂魔法を操る者",
+    "usage": "惠惠专属 BGM",
+    "source": "第一季 Vol.1 #23",
+    "file": "leaders/megumin_bakuretsu_mahou_wo_ayatsuru_mono.mp3"
+  },
+  {
+    "id": "leader_darkness",
+    "category": "leader",
+    "title_ja": "クルセイダーを生業とする者",
+    "usage": "达克尼斯专属 BGM",
+    "source": "第一季 Vol.1 #29",
+    "file": "leaders/darkness_crusader_wo_nariwai_to_suru_mono.mp3"
+  },
+  {
+    "id": "leader_kazuma",
+    "category": "leader",
+    "title_ja": "ヒキニートの勇気",
+    "usage": "和真专属 BGM",
+    "source": "第一季 Vol.1 #03",
+    "file": "leaders/kazuma_hikiniito_no_yuuki.mp3"
+  },
+  {
+    "id": "event_explosion",
+    "category": "event",
+    "title_ja": "エクスプロージョン",
+    "usage": "爆裂魔法发射",
+    "source": "第一季 Vol.2 #12",
+    "file": "events/explosion.mp3"
+  },
+  {
+    "id": "event_kachou_fuugetsu",
+    "category": "event",
+    "title_ja": "勝利の花鳥風月",
+    "usage": "花鸟风月",
+    "source": "第一季 Vol.2 #15",
+    "file": "events/kachou_fuugetsu.mp3"
+  },
+  {
+    "id": "event_axis_cult",
+    "category": "event",
+    "title_ja": "敬虔なアクシズ教徒",
+    "usage": "阿克西斯教",
+    "source": "第一季 Vol.2 #16",
+    "file": "events/axis_cult.mp3"
+  },
+  {
+    "id": "event_iris",
+    "category": "event",
+    "title_ja": "ベルゼルグ王国・第一王女",
+    "usage": "爱丽丝公主",
+    "source": "第三季 #21",
+    "file": "events/iris_belzerg_oukoku_daiichi_oujo.mp3"
+  },
+  {
+    "id": "event_chris",
+    "category": "event",
+    "title_ja": "銀髪盗賊団",
+    "usage": "克里斯",
+    "source": "第三季 #33",
+    "file": "events/chris_ginpatsu_doroboudan.mp3"
+  },
+  {
+    "id": "event_vanir",
+    "category": "event",
+    "title_ja": "仮面をまとった絶好調男",
+    "usage": "巴尼尔",
+    "source": "第三季 #34",
+    "file": "events/vanir_kamen_wo_matotta_zekkouchou_otoko.mp3"
+  }
+]

@@ -1,0 +1,23 @@
+name: KonoSuba
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run --locked ruff check
+      - run: uv run --locked ruff format --check
+      - run: uv run --locked python -m unittest discover -s tests
+      - run: uv run --locked konosuba build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: konosuba-${{ matrix.os }}
+          path: dist/*.zip
+          if-no-files-found: error

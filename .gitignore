@@ -1,0 +1,57 @@
+# Python 和 uv 环境。提交 uv.lock 与 .python-version。
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# 本地开发进度
+/docs/progress.md
+
+# 本地配置与编辑器。保留共享构建任务。
+.env
+.env.*
+!.env.example
+/.vscode/*
+!/.vscode/tasks.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# 构建产物、部署备份与临时目录
+/.cache/
+/build/
+/dist/
+/feedbacks/
+/konosuba-backup-*/
+/.konosuba-stage-*/
+/konosuba-*.zip
+*.whl
+
+# 文明 VI 本地数据与日志
+*.sqlite*
+*.log
+*.dmp
+*.[Cc]iv6[Ss]ave
+*.[Cc]iv6[Mm]ap
+*.[Cc]iv6[Cc]fg
+
+# 音乐仅保留清单与说明，源音频和中间转换产物留在本地
+/assets/music/**/*.mp3
+/raw_assets/
+/raw_audio_wav/
+*.psd
+*.dds
+*.wav
+*.flac
+*.mp4
+
+# Wwise 缓存与生成的音频库
+GeneratedSoundBanks/
+*.wem
+*.bnk

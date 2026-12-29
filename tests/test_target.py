@@ -1,0 +1,44 @@
+import tempfile
+import unittest
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from konosuba.render import render
+from konosuba.validate import validate
+
+
+class TargetTest(unittest.TestCase):
+    def test_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp)
+            render(src, include_media=False)
+            lua = validate(src)
+            for file in (
+                Path(__file__).with_name("test_target.lua"),
+                src / "KS_Rules.lua",
+                src / "KS_Target.lua",
+            ):
+                lua.execute(file.read_text("utf-8-sig"))
+            lua.globals().testTarget()
+
+    def test_district_art(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp)
+            render(src, include_media=False)
+            info = ET.parse(src / "konosuba.modinfo")
+            dep = ET.parse(src / info.findtext("./InGameActions/UpdateArt/File"))
+            self.assertEqual(dep.find("./ID/id").get("text"), info.getroot().get("id"))
+            name = dep.find("./ArtDefDependencies/Element/ArtDefPath").get("text")
+            art = ET.parse(src / "ArtDefs" / name)
+            for unique, base in (
+                ("ADVENTURERS_GUILD", "ENCAMPMENT"),
+                ("AXEL_TAVERN", "ENTERTAINMENT_COMPLEX"),
+                ("AXIS_CHURCH", "HOLY_SITE"),
+            ):
+                node = art.find(
+                    f"./m_RootCollections/Element/Element/m_Name[@text='DISTRICT_{unique}']/.."
+                )
+                self.assertEqual(node.find(".//m_ElementName").get("text"), "DISTRICT_" + base)
+                self.assertEqual(
+                    len(node.findall(".//m_ArtDefPath[@text='StrategicView.artdef']")), 3
+                )
