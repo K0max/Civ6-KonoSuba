@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,6 +32,30 @@ class BuildTest(unittest.TestCase):
 
     def test_gameplay(self):
         simulate(self.src, Path(__file__).with_name("test_konosuba.lua"))
+
+    def test_cecily_class(self):
+        # Reproduce the game's nullable column without needing an installed game in CI.
+        sql = (self.src / "KS_Leaders.sql").read_text("utf8")
+        start = sql.index("INSERT INTO GreatPersonClasses")
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript("""
+            CREATE TABLE GreatPersonClasses (
+                GreatPersonClassType TEXT PRIMARY KEY, Name TEXT, UnitType TEXT,
+                DistrictType TEXT, MaxPlayerInstances INTEGER, PseudoYieldType TEXT,
+                IconString TEXT, ActionIcon TEXT, AvailableInTimeline INTEGER DEFAULT 1
+            );
+            INSERT INTO GreatPersonClasses VALUES (
+                'GREAT_PERSON_CLASS_PROPHET','Prophet','UNIT_GREAT_PROPHET',
+                'DISTRICT_HOLY_SITE',1,'PSEUDOYIELD_GPP_PROPHET','icon','found',1
+            );
+        """)
+        db.execute(sql[start : sql.index(";", start)])
+        self.assertEqual(
+            db.execute("""SELECT PseudoYieldType, AvailableInTimeline FROM GreatPersonClasses
+                WHERE GreatPersonClassType='GREAT_PERSON_CLASS_KS_CECILY'""").fetchone(),
+            ("PSEUDOYIELD_GPP_PROPHET", 0),
+        )
 
     def test_moment_illustrations(self):
         sql = (self.src / "KS_Moments.sql").read_text("utf8")

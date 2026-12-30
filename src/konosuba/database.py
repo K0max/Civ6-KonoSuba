@@ -333,11 +333,17 @@ def check(src=None):
                 if missing or len(effects) != 3:
                     raise ValueError(f"Crimson Mage access: missing={missing}, effects={effects}")
                 cecily = db.execute("""
-                    SELECT GreatPersonClassType, UnitType, AvailableInTimeline, GenerateDuplicateIndividuals
+                    SELECT GreatPersonClassType, UnitType, AvailableInTimeline, GenerateDuplicateIndividuals, PseudoYieldType
                     FROM GreatPersonIndividuals JOIN GreatPersonClasses USING(GreatPersonClassType)
                     WHERE GreatPersonIndividualType='GREAT_PERSON_INDIVIDUAL_CECILY'
                 """).fetchone()
-                if cecily != ("GREAT_PERSON_CLASS_KS_CECILY", "UNIT_GREAT_PROPHET", 0, 0):
+                if cecily != (
+                    "GREAT_PERSON_CLASS_KS_CECILY",
+                    "UNIT_GREAT_PROPHET",
+                    0,
+                    0,
+                    "PSEUDOYIELD_GPP_PROPHET",
+                ):
                     raise ValueError(f"Unexpected Cecily recruitment settings: {cecily}")
                 print("Crimson Mage access and Cecily recruitment OK")
                 loading = dict(
