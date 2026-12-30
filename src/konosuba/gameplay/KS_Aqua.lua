@@ -61,9 +61,7 @@ local function clean(c)
     zone[q:GetIndex()]=true
     plots[#plots+1]=q
   end
-  F.each(c:GetX(),c:GetY(),2,add)
-  -- Gameplay returns plot objects, unlike the UI's purchased plot indices.
-  for _,q in ipairs(c:GetOwnedPlots()) do add(q) end
+  F.each(c:GetX(),c:GetY(),5,add)
   local function collect(u)
     if not barbarian(u:GetOwner()) then return end
     local key=u:GetOwner()..':'..u:GetID()
@@ -85,16 +83,23 @@ local function clean(c)
   table.sort(targets,function(a,b) return a:GetID()<b:GetID() end)
   local count=0
   for _,u in ipairs(targets) do
-    if F.safe('purification_damage',F.hurt,u,45) then count=count+1 end
+    if F.safe('purification_damage',F.hurt,u,80) then count=count+1 end
   end
   print('[KonoSuba] Purification targets hit: '..count)
+  for _,q in ipairs(plots) do
+    if q:GetImprovementType()==GameInfo.Improvements.IMPROVEMENT_BARBARIAN_CAMP.Index then ImprovementBuilder.SetImprovementType(q,-1,-1) end
+  end
+  -- Fallout and resource effects retain their original coverage.
   local hit=false
   local fallout=Game.GetFalloutManager and Game.GetFalloutManager()
-  for _,q in ipairs(plots) do
+  local function purify(q)
     local r=GameInfo.Resources[q:GetResourceType()]
     if r and (r.ResourceType=='RESOURCE_TEA' or r.ResourceType=='RESOURCE_WINE' or r.ResourceType=='RESOURCE_COFFEE') and q:GetOwner()==c:GetOwner() then hit=true end
-    if q:GetImprovementType()==GameInfo.Improvements.IMPROVEMENT_BARBARIAN_CAMP.Index then ImprovementBuilder.SetImprovementType(q,-1,-1) end
     if fallout and fallout:HasFallout(q:GetIndex()) then fallout:RemoveFallout(q:GetIndex()) end
+  end
+  F.each(c:GetX(),c:GetY(),2,purify)
+  for _,q in ipairs(c:GetOwnedPlots()) do
+    if F.distance(c,q)>2 then purify(q) end
   end
   if hit then F.buff(c,'PURIFY',5) end
 end

@@ -55,8 +55,8 @@ def register():
             55,
             cc,
             {},
-            "阿库娅专属市中心项目。完成后清除本城领土及市中心 2 单元格范围内的所有核辐射与蛮族哨站，并对范围内的所有蛮族单位造成 45 点伤害。若本城领土内存在茶叶、葡萄酒或咖啡资源，本城未来 5 回合内 -10% [ICON_Gold] 金币产出（随游戏速度缩放）。",
-            "Aqua's unique City Center project. Upon completion, clears all nuclear fallout and Barbarian Outposts within this city's territory and 2 tiles of the City Center, dealing 45 damage to all Barbarian units in range. If Tea, Wine, or Coffee is within this city's territory, the city suffers -10% [ICON_Gold] Gold for 5 turns (scaled by game speed).",
+            "阿库娅专属市中心项目。完成后清除市中心 5 单元格内的所有蛮族哨站，并对该范围内的所有蛮族单位造成 80 点伤害。同时清除本城领土及市中心 2 单元格内的核辐射。若本城领土内存在茶叶、葡萄酒或咖啡资源，本城未来 5 回合内 -10% [ICON_Gold] 金币产出（随游戏速度缩放）。",
+            "Aqua's unique City Center project. Upon completion, clears Barbarian Outposts and deals 80 damage to all Barbarian units within 5 tiles of the City Center. Also clears nuclear fallout throughout this city's territory and within 2 tiles of the City Center. If Tea, Wine, or Coffee is within this city's territory, the city suffers -10% [ICON_Gold] Gold for 5 turns (scaled by game speed).",
         ),
         (
             "MEGUMIN_CHANT",

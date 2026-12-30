@@ -93,7 +93,7 @@ do
   local oldAlive,oldUnits,oldKill=PlayerManager.GetAlive,Units.GetUnitsInPlot,UnitManager.Kill
   local hq=plot(4,0)
   function hq:GetDistrictType() return 'DISTRICT_AXIS_CHURCH' end
-  function c:GetOwnedPlots() return {hq,plot(1,0)} end
+  function c:GetOwnedPlots() return {hq,plot(1,0),plot(6,0)} end
   local function unit(id,owner,x,damage)
     local u=obj{x=x,damage=damage}
     function u:GetID() return id end
@@ -102,14 +102,26 @@ do
     function u:ChangeDamage(n) self.damage=self.damage+n end
     return u
   end
-  local near,far,outside,friend=unit(1,63,1,0),unit(2,63,4,60),unit(3,63,3,0),unit(4,0,1,0)
+  local near,far,outside,friend=unit(1,63,1,0),unit(2,63,5,20),unit(3,63,6,0),unit(4,0,1,0)
   PlayerConfigurations[63]={GetCivilizationTypeName=function() return 'CIVILIZATION_BARBARIAN' end}
   PlayerManager.GetAlive=function() return {p,{GetID=function() return 63 end,GetUnits=function() return list{near,far,outside} end}} end
   Units.GetUnitsInPlot=function(q) return q:GetIndex()==100 and {near,friend} or {} end
   UnitManager.Kill=function(u) u.dead=true end
   GameInfo.Improvements=registry()
+  local oldPlot,oldBuilder=Map.GetPlotXYWithRangeCheck,ImprovementBuilder
+  local cleared={}
+  Map.GetPlotXYWithRangeCheck=function(...)
+    local q=oldPlot(...)
+    if q and q:GetY()==0 and q:GetX()>=5 then
+      function q:GetImprovementType() return 'IMPROVEMENT_BARBARIAN_CAMP' end
+    end
+    return q
+  end
+  ImprovementBuilder={SetImprovementType=function(q,i) assert(i==-1);cleared[q:GetX()]=true end}
   KS.tideProject(p,c,'AXIS_PURIFICATION')
-  assert(near.damage==45 and far.dead and outside.damage==0 and friend.damage==0)
+  assert(cleared[5] and not cleared[6])
+  Map.GetPlotXYWithRangeCheck,ImprovementBuilder=oldPlot,oldBuilder
+  assert(near.damage==80 and far.dead and outside.damage==0 and friend.damage==0)
   PlayerConfigurations[63]=nil
   PlayerManager.GetAlive,Units.GetUnitsInPlot,UnitManager.Kill=oldAlive,oldUnits,oldKill
   local buildings=GameInfo.Buildings
