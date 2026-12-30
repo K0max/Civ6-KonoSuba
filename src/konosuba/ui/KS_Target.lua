@@ -1,13 +1,14 @@
 include("KS_Rules")
 include("KS_Explosion")
+include("PopupDialog.lua")
 local F=KS
-local pending
+local pending,confirmation
 local layer=UILens.CreateLensLayerHash('Hex_Coloring_Attack')
 local selected=nil
 local targets={}
 local function cancel()
   if selected then UILens.ClearLayerHexes(layer);UILens.ToggleLayerOff(layer) end
-  selected=nil;targets={}
+  selected=nil;targets={};confirmation=nil
 end
 local actions
 local function showCast(show)
@@ -114,17 +115,32 @@ local function startEffect(args)
   end
   advance(0)
 end
+local function confirmTarget(q)
+  local owner=Game.GetLocalPlayer()
+  local args={OnStart='MeguminCastExplosion',CityID=selected,TargetX=q:GetX(),TargetY=q:GetY()}
+  confirmation=args
+  local dialog=PopupDialogInGame:new('KS_ConfirmExplosion')
+  dialog:AddText(Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.TargetX,args.TargetY))
+  dialog:AddCancelButton(Locale.Lookup('LOC_KS_RETARGET'),function()
+    if confirmation==args then confirmation=nil end
+  end)
+  dialog:AddConfirmButton(Locale.Lookup('LOC_KS_FIRE'),function()
+    if confirmation~=args or owner~=Game.GetLocalPlayer() then return end
+    local c=UI.GetHeadSelectedCity()
+    if not c or c:GetOwner()~=owner or c:GetID()~=args.CityID then update();return end
+    cancel()
+    startEffect(args)
+  end)
+  dialog:Open()
+end
 local function input(msg)
-  if not selected then return false end
+  if not selected or confirmation then return false end
   local event=msg:GetMessageType()
   if event==MouseEvents.RButtonUp or (event==KeyEvents.KeyUp and msg:GetKey()==Keys.VK_ESCAPE) then update();return true end
   if event==MouseEvents.LButtonUp then
     local i=UI.GetCursorPlotID()
     if targets[i] then
-      local q=Map.GetPlotByIndex(i)
-      local args={OnStart='MeguminCastExplosion',CityID=selected,TargetX=q:GetX(),TargetY=q:GetY()}
-      cancel()
-      startEffect(args)
+      confirmTarget(Map.GetPlotByIndex(i))
       return true
     end
   end

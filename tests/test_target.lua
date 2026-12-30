@@ -81,9 +81,27 @@ local function testEffect()
   UILens.ToggleLayerOff=function() end
   UILens.ClearLayerHexes=function() end
   UILens.SetLayerHexesColoredArea=function() end
+  local popup
+  PopupDialogInGame={new=function()
+    return {
+      AddText=function(self,text) self.text=text end,
+      AddCancelButton=function(self,_,fn) self.cancel=fn end,
+      AddConfirmButton=function(self,_,fn) self.confirm=fn end,
+      Open=function(self) popup=self end,
+    }
+  end}
   local function launch()
     Controls.Cast.click()
-    assert(ContextPtr.input({GetMessageType=function() return 1 end}))
+    local click={GetMessageType=function() return 1 end}
+    local before=requests
+    assert(ContextPtr.input(click))
+    assert(popup and not ContextPtr.frame and requests==before)
+    popup.cancel()
+    popup.confirm()
+    assert(not ContextPtr.frame and requests==before)
+    assert(ContextPtr.input(click))
+    popup.confirm()
+    popup.confirm()
   end
   launch()
   assert(Controls.Cast.disabled and Controls.Explosion.world[1]==30)
