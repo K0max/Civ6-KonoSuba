@@ -61,7 +61,16 @@ function addSprite(name) Controls[name]=control() end
 local function testEffect()
   local requests=0
   local tile={GetX=function() return 3 end,GetY=function() return 5 end,GetIndex=function() return 17 end}
+  function tile:GetOwner() return self.owner or -1 end
   function player:GetID() return 0 end
+  function player:GetDiplomacy() return self end
+  function player:IsAtWarWith() return false end
+  function player:CanDeclareWarOn() return not self.blocked end
+  function player:HasMet() return true end
+  WarTypes={SURPRISE_WAR=5}
+  Units={GetUnitsInPlot=function() return {} end}
+  Players[1]={IsMajor=function() return true end}
+  PlayerConfigurations[1]={GetCivilizationDescription=function() return 'France' end}
   function city:GetID() return 9 end
   KS.chomusuke=function() return nil end
   KS.each=function(_,_,_,fn) fn(tile) end
@@ -86,7 +95,7 @@ local function testEffect()
     return {
       AddText=function(self,text) self.text=text end,
       AddCancelButton=function(self,_,fn) self.cancel=fn end,
-      AddConfirmButton=function(self,_,fn) self.confirm=fn end,
+      AddConfirmButton=function(self,label,fn) self.confirm=fn; self.label=label end,
       Open=function(self) popup=self end,
     }
   end}
@@ -96,8 +105,19 @@ local function testEffect()
     local before=requests
     assert(ContextPtr.input(click))
     assert(popup and not ContextPtr.frame and requests==before)
+    assert(popup.label=='LOC_KS_FIRE')
     popup.cancel()
     popup.confirm()
+    tile.owner=1
+    assert(ContextPtr.input(click))
+    assert(popup.label=='LOC_KS_WAR_FIRE' and popup.text:find('France'))
+    popup.cancel()
+    player.blocked=true
+    assert(ContextPtr.input(click))
+    assert(not popup.confirm and popup.text=='LOC_KS_WAR_BLOCKED')
+    popup.cancel()
+    tile.owner=nil
+    player.blocked=false
     assert(not ContextPtr.frame and requests==before)
     assert(ContextPtr.input(click))
     popup.confirm()

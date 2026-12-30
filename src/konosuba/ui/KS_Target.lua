@@ -120,11 +120,24 @@ local function confirmTarget(q)
   local args={OnStart='MeguminCastExplosion',CityID=selected,TargetX=q:GetX(),TargetY=q:GetY()}
   confirmation=args
   local dialog=PopupDialogInGame:new('KS_ConfirmExplosion')
-  dialog:AddText(Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.TargetX,args.TargetY))
+  local wars,legal=F.blastWars(Players[owner],q)
+  args.WarTargets=table.concat(wars,',')
+  local text=Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.TargetX,args.TargetY)
+  if not legal then
+    text=Locale.Lookup('LOC_KS_WAR_BLOCKED')
+  elseif #wars>0 then
+    local names={}
+    for _,id in ipairs(wars) do
+      table.insert(names,Locale.Lookup(PlayerConfigurations[id]:GetCivilizationDescription()))
+    end
+    text=text..'[NEWLINE][NEWLINE]'..Locale.Lookup('LOC_KS_WAR_WARNING',table.concat(names,', '))
+  end
+  dialog:AddText(text)
   dialog:AddCancelButton(Locale.Lookup('LOC_KS_RETARGET'),function()
     if confirmation==args then confirmation=nil end
   end)
-  dialog:AddConfirmButton(Locale.Lookup('LOC_KS_FIRE'),function()
+  if not legal then dialog:Open();return end
+  dialog:AddConfirmButton(Locale.Lookup(#wars>0 and 'LOC_KS_WAR_FIRE' or 'LOC_KS_FIRE'),function()
     if confirmation~=args or owner~=Game.GetLocalPlayer() then return end
     local c=UI.GetHeadSelectedCity()
     if not c or c:GetOwner()~=owner or c:GetID()~=args.CityID then update();return end

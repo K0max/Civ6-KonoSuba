@@ -52,7 +52,7 @@ local callbacks={}
 Events=setmetatable({},{__index=function(_,k) return {Add=function(fn) local prev=callbacks[k]; callbacks[k]=function(...) if prev then prev(...) end; fn(...) end end} end})
 GameEvents=Events
 Locale={Lookup=function(k) return k end}
-local function plot(x,y) return obj{x=x,y=y,GetIndex=function()return x*100+y end,GetImprovementType=function() return -1 end} end
+local function plot(x,y) return obj{x=x,y=y,GetOwner=function() return -1 end,GetIndex=function()return x*100+y end,GetImprovementType=function() return -1 end} end
 Map={GetPlot=plot,GetPlotDistance=function(x,y,a,b) return math.max(math.abs(x-a),math.abs(y-b),math.abs(x-a+y-b)) end}
 function Map.GetPlotXYWithRangeCheck(x,y,i,j,r) if Map.GetPlotDistance(0,0,i,j)<=r then return plot(x+i,y+j) end end
 Units={GetUnitsInPlot=function() return {} end}
@@ -102,7 +102,8 @@ state.BUILDING_EXPLOSION_CIRCLE=true
 GameInfo.Buildings[3]={BuildingType='BUILDING_EXPLOSION_CIRCLE'}
 callbacks.CityProductionCompleted(0,0,1,3,false)
 assert(units[1] and p.KS_CAT)
-local function cast(x) callbacks.MeguminCastExplosion(0,{CityID=0,TargetX=x,TargetY=0}) end
+function p:GetDiplomacy() return self end
+local function cast(x,wars) callbacks.MeguminCastExplosion(0,{CityID=0,WarTargets=wars,TargetX=x,TargetY=0}) end
 KS.mana(p); KS.mana(p); assert(stock==1)
 cast(13);assert(not p.MEGUMIN_HAS_FIRED)
 cast(12);assert(p.MEGUMIN_HAS_FIRED and p.MEGUMIN_EXPLOSION_CD==1 and c.CITY_EXHAUSTED_TURNS==2 and stock==0)
@@ -185,7 +186,15 @@ local forts={[12]=fort(2,'DISTRICT_CITY_CENTER',9),[13]=fort(2,'DISTRICT_CITY_CE
   [16]=fort(2,'DISTRICT_CITY_CENTER',7)}
 function CityManager.GetDistrictAt(x,y) if y==0 then return forts[x] end end
 function p:GetDiplomacy() return self end
-function p:IsAtWarWith(id) return id==2 end
+local declared={}
+WarTypes={SURPRISE_WAR=3}
+function p:IsAtWarWith(id) return id==2 or declared[id] end
+function p:HasMet() return true end
+function p:CanDeclareWarOn(id) return not self.blocked end
+function p:DeclareWarOn(id,kind) assert(kind==3);declared[id]=true end
+Players[1]={IsMajor=function() return true end}
+Players[2].IsMajor=function() return true end
+Players[3]={IsMajor=function() return false end,IsMinor=function() return true end}
 function p:IsBarbarian() return false end
 local oldUnits=Units.GetUnitsInPlot
 local victims={}
@@ -198,7 +207,22 @@ function Units.GetUnitsInPlot(q)
   local v=victims[q:GetX()-10]
   return v and {v} or {}
 end
-c.CITY_EXHAUSTED_TURNS=0; cast(12)
+c.CITY_EXHAUSTED_TURNS=0
+local oldPlot=Map.GetPlotXYWithRangeCheck
+function Map.GetPlotXYWithRangeCheck(...)
+  local tile=oldPlot(...)
+  if tile and tile:GetX()==12 then tile.GetOwner=function() return 3 end end
+  return tile
+end
+cast(12)
+cast(12,'1')
+p.blocked=true
+cast(12,'1,3')
+assert(stock==1 and not next(declared) and not victims[2].dead)
+p.blocked=false
+cast(12,'1,3')
+assert(declared[1] and declared[3] and not declared[2])
+Map.GetPlotXYWithRangeCheck=oldPlot
 Units.GetUnitsInPlot=oldUnits
 assert(victims[0].damage==50 and victims[1].damage==80 and victims[2].dead)
 checkGrowth(36)

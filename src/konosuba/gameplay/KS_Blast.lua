@@ -273,6 +273,19 @@ function F.cast(id,args)
   if not c:GetBuildings():HasBuilding(array) or c:GetBuildings():IsPillaged(array) then return end
   local q=Map.GetPlot(args.TargetX,args.TargetY)
   if not q or not F.aim(p,c,q,F.chomusuke(p)) then return end
+  local wars,legal=F.blastWars(p,q)
+  if not legal or table.concat(wars,',')~=(args.WarTargets or '') then
+    F.float(Locale.Lookup('LOC_KS_WAR_CHANGED'),q:GetX(),q:GetY())
+    return
+  end
+  local dip=p:GetDiplomacy()
+  for _,target in ipairs(wars) do
+    if not dip:IsAtWarWith(target) then dip:DeclareWarOn(target,WarTypes.SURPRISE_WAR,true) end
+    if not dip:IsAtWarWith(target) then
+      F.float(Locale.Lookup('LOC_KS_WAR_CHANGED'),q:GetX(),q:GetY())
+      return
+    end
+  end
   local cat=F.chomusuke(p)
   local freeCast=cat and F.prop(p,'CHOMUSUKE_STAGE')>=4 and F.prop(p,sleep)==0 and Game.GetRandNum(100,'KonoSuba recharge')<25
   p:SetProperty(cd,freeCast and 0 or 1); p:SetProperty('MEGUMIN_OVERCHARGE',false); F.mana(p)

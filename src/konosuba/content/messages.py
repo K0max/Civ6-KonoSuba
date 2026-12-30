@@ -49,3 +49,19 @@ def register():
     )
     loc("KS_RETARGET", "重新选点", "Choose another target")
     loc("KS_FIRE", "确认发射", "Confirm launch")
+    loc(
+        "KS_WAR_WARNING",
+        "发射将向以下对象发动突袭战争：{1_Names}。是否宣战并发射？",
+        "This will start a surprise war against {1_Names}. Declare war and launch?",
+    )
+    loc("KS_WAR_FIRE", "宣战并发射", "Declare war and launch")
+    loc(
+        "KS_WAR_BLOCKED",
+        "范围内有当前无法宣战的文明或城邦，请重新选择目标。",
+        "You cannot declare war on every affected civilization or city-state. Choose another target.",
+    )
+    loc(
+        "KS_WAR_CHANGED",
+        "宣战条件已变化，爆裂魔法已取消。",
+        "War conditions changed. Explosion canceled.",
+    )

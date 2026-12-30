@@ -48,3 +48,28 @@ end
 function KS.manaAmount(p)
   return p:GetResources():GetResourceAmount(GameInfo.Resources.RESOURCE_KS_MANA.Index)
 end
+
+-- Use the same sorted list for the preview and the authoritative impact check.
+function KS.blastWars(p,q)
+  local dip=p:GetDiplomacy()
+  local seen,targets={},{}
+  local function consider(id)
+    if id<0 or id==p:GetID() or seen[id] then return end
+    seen[id]=true
+    local other=Players[id]
+    if not other or not (other:IsMajor() or other:IsMinor()) or dip:IsAtWarWith(id) then return end
+    if p.GetTeam and p:GetTeam()==other:GetTeam() then return end
+    table.insert(targets,id)
+  end
+  KS.each(q:GetX(),q:GetY(),3,function(tile)
+    consider(tile:GetOwner())
+    for _,unit in ipairs(Units.GetUnitsInPlot(tile)) do consider(unit:GetOwner()) end
+  end)
+  table.sort(targets)
+  for _,id in ipairs(targets) do
+    if not dip:HasMet(id) or not dip:CanDeclareWarOn(id,WarTypes.SURPRISE_WAR) then
+      return targets,false
+    end
+  end
+  return targets,true
+end
