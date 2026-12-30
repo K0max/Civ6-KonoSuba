@@ -50,6 +50,43 @@ local function lockSleep(u)
     if rem>0 then pcall(function() UnitManager.ChangeMovesRemaining(u,-rem) end) end
   end
 end
+-- The replacement unit gets a new ID. Keep its training on the player.
+local function saveTraining(p,u)
+  if not u.GetExperience then return end
+  local xp=u:GetExperience()
+  local earned={}
+  for row in GameInfo.UnitPromotions() do
+    if xp:HasPromotion(row.Index) then earned[#earned+1]=row end
+  end
+  table.sort(earned,function(a,b)
+    if a.Level==b.Level then return a.Index<b.Index end
+    return a.Level<b.Level
+  end)
+  local names={}
+  for i,row in ipairs(earned) do names[i]=row.UnitPromotionType end
+  p:SetProperty('KS_CAT_PROMOTIONS',table.concat(names,','))
+  p:SetProperty('KS_CAT_XP',xp:GetExperiencePoints())
+end
+local function restoreTraining(p,u)
+  local names=p:GetProperty('KS_CAT_PROMOTIONS')
+  if not names then return end
+  local points=F.prop(p,'KS_CAT_XP')
+  local xp=u:GetExperience()
+  for name in names:gmatch('[^,]+') do
+    local row=GameInfo.UnitPromotions[name]
+    if row and not xp:HasPromotion(row.Index) then xp:SetPromotion(row.Index) end
+  end
+  local delta=points-xp:GetExperiencePoints()
+  if delta>0 then xp:ChangeExperience(delta) end
+end
+local function snapshotCat(owner,id)
+  if F.role(owner)~='MEGUMIN' then return end
+  local p=Players[owner]
+  local cat=F.chomusuke(p)
+  if cat and cat:GetID()==id then saveTraining(p,cat) end
+end
+F.on(GameEvents.PostUnitPromotionEarned,'cat_promotion',snapshotCat)
+F.on(Events.UnitPromoted,'cat_promoted',snapshotCat)
 local function spawn(p,reborn)
   local stage=calcStage(p)
   local u=F.spawn(p,'UNIT_CHOMUSUKE')
@@ -59,6 +96,7 @@ local function spawn(p,reborn)
     applyStage(u,stage)
     applyGrowth(p,u)
     if reborn then
+      F.safe('cat_restore',restoreTraining,p,u)
       print('[KonoSuba] chomusuke respawned in capital')
       if u.SetDamage then u:SetDamage(99) elseif u.ChangeDamage then u:ChangeDamage(99) end
       p:SetProperty(sleep,F.turns(stage>=4 and 2 or 3))
@@ -85,6 +123,7 @@ end)
 local casualties={}
 F.on(Events.TurnBegin,'cat_reset',function() casualties={} end)
 local function creditKill(owner,id,killer,killerID)
+  if type(owner)~='number' or type(id)~='number' then return end
   if killer==nil or killerID==nil or owner==killer or not Players[owner] or F.role(killer)~='MEGUMIN' then return end
   local p=Players[killer]
   local cat=F.chomusuke(p)
@@ -94,7 +133,24 @@ local function creditKill(owner,id,killer,killerID)
   casualties[key]=true
   p:SetProperty('CHOMUSUKE_KILLS',F.prop(p,'CHOMUSUKE_KILLS')+1)
   applyGrowth(p,cat)
+  local kills=F.prop(p,'CHOMUSUKE_KILLS')
+  print('[KonoSuba] Chomusuke kills='..kills..' strength=+'..(kills*3)..' movement=+'..math.min(15,kills))
 end
+-- Gameplay still exposes both combatants during delayed death.
+local function combatSide(owner,id,enemy,enemyID)
+  if not id or id<0 or not Players[owner] or F.role(enemy)~='MEGUMIN' then return end
+  local unit=Players[owner]:GetUnits():FindID(id)
+  if unit and (unit:IsDead() or unit:IsDelayedDeath()) then
+    creditKill(owner,id,enemy,enemyID)
+  end
+end
+F.on(GameEvents.OnCombatOccurred,'cat_combat',function(a,aid,d,did)
+  if a<0 or d<0 then return end
+  combatSide(a,aid,d,did)
+  combatSide(d,did,a,aid)
+  snapshotCat(a,aid)
+  snapshotCat(d,did)
+end)
 local function refreshStage(id)
   if F.role(id)~='MEGUMIN' then return end
   local p=Players[id]
@@ -118,7 +174,7 @@ F.on(Events.Combat,'cat_devour_combat',function(result)
 end)
 F.on(Events.UnitKilledInCombat,'cat_death',function(killedPlayer,killedUnit,killerPlayer,killerUnit)
   creditKill(killedPlayer,killedUnit,killerPlayer,killerUnit)
-  if F.role(killedPlayer)~='MEGUMIN' then return end
+  if type(killedPlayer)~='number' or F.role(killedPlayer)~='MEGUMIN' then return end
   local victim=Players[killedPlayer]
   local cat=F.chomusuke(victim)
   if victim:GetProperty('KS_CAT') and (not cat or cat:GetID()==killedUnit) then
@@ -133,7 +189,7 @@ F.on(Events.PlayerTurnActivated,'cat_respawn',function(id)
     if not F.chomusuke(p) then spawn(p,true) end
   else
     local cat=F.chomusuke(p)
-    if cat then applyGrowth(p,cat) end
+    if cat then applyGrowth(p,cat); saveTraining(p,cat) end
   end
 end)
 local function grantFreeTechs(p)
@@ -226,6 +282,7 @@ function F.hurt(u,n)
   if u:GetDamage()+n>=100 then
     local owner=u:GetOwner()
     local isCat=F.role(owner)=='MEGUMIN' and u:GetType()==GameInfo.Units.UNIT_CHOMUSUKE.Index
+    if isCat then F.safe('cat_snapshot',saveTraining,Players[owner],u) end
     UnitManager.Kill(u)
     if isCat then Players[owner]:SetProperty('KS_CAT_DIED',true) end
   else

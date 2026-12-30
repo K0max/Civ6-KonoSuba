@@ -38,6 +38,8 @@ local function registry()
   return setmetatable({},{__index=function(_,k) return {Index=k} end,__call=function() return ipairs({}) end})
 end
 GameInfo={Resources=registry(),GameSpeeds={{CostMultiplier=100}},Units=registry(),Buildings=registry(),Districts=registry(),Technologies=registry(),Civics=registry(),Yields=registry(),Projects={}}
+local promotions={{Index=1,Level=2,UnitPromotionType='B'},{Index=2,Level=1,UnitPromotionType='A'}}
+GameInfo.UnitPromotions=setmetatable({A=promotions[2],B=promotions[1]},{__call=function() local i=0; return function() i=i+1; return promotions[i] end end})
 GameConfiguration={GetGameSpeedType=function() return 1 end}
 Game={GetRandNum=function() return 0 end}
 Players={[0]=p}
@@ -59,6 +61,12 @@ Units={GetUnitsInPlot=function() return {} end}
 CityManager={GetCityAt=function() return nil end,GetDistrictAt=function() return nil end}
 UnitManager={InitUnit=function(_,_,x,y)
   units[1]=obj{x=x or 0,y=y or 0,damage=0,ab={},GetType=function() return 'UNIT_CHOMUSUKE' end,GetDamage=function(self) return self.damage end,SetDamage=function(self,n) self.damage=n end,ChangeDamage=function(self,n) self.damage=self.damage+n end,GetAbility=function(self) return self end,GetAbilityCount=function(self,k) return self.ab[k] or 0 end,ChangeAbilityCount=function(self,k,d) self.ab[k]=(self.ab[k] or 0)+d end}
+  local xp={points=0}
+  function xp:HasPromotion(i) return self[i] end
+  function xp:SetPromotion(i) assert(not self[i]); self[i]=true end
+  function xp:GetExperiencePoints() return self.points end
+  function xp:ChangeExperience(n) self.points=self.points+n end
+  units[1].GetExperience=function() return xp end
   return units[1]
 end}
 include('KS_Core')
@@ -132,6 +140,13 @@ duel(1,9,false,100)
 callbacks.UnitKilledInCombat(63,1,0,9)
 duel(2,0,false,99)
 assert(not p.CHOMUSUKE_KILLS)
+local foe={IsDead=function() return false end,IsDelayedDeath=function(self) return self.dying end}
+Players[63].GetUnits=function() return list{[3]=foe,[4]=foe} end
+callbacks.OnCombatOccurred(0,0,63,2,-1,-1)
+assert(not p.CHOMUSUKE_KILLS)
+foe.dying=true
+callbacks.OnCombatOccurred(0,0,63,2,-1,-1)
+assert(p.CHOMUSUKE_KILLS==1)
 duel(2,0,false,100)
 callbacks.UnitKilledInCombat(63,2,0,0)
 local function checkGrowth(kills)
@@ -143,7 +158,7 @@ local function checkGrowth(kills)
   assert(p.CHOMUSUKE_KILLS==kills and strength==3*kills and moves==math.min(kills,15))
 end
 checkGrowth(1)
-duel(3,0,true,100)
+callbacks.OnCombatOccurred(63,3,0,0,-1,-1)
 checkGrowth(2)
 for i=4,17 do
   callbacks.UnitKilledInCombat(63,i,0,0)
@@ -151,9 +166,18 @@ for i=4,17 do
 end
 for i=1,20 do callbacks.UnitKilledInCombat(2,i,0,0) end
 checkGrowth(36)
+local training=units[1]:GetExperience()
+training:SetPromotion(2)
+training:SetPromotion(1)
+training:ChangeExperience(52)
+callbacks.PostUnitPromotionEarned(0,0,1)
+assert(p.KS_CAT_PROMOTIONS=='A,B')
 units[1]=nil
 callbacks.PlayerTurnActivated(0)
 checkGrowth(36)
+local restored=units[1]:GetExperience()
+assert(restored~=training and restored:HasPromotion(1) and restored:HasPromotion(2))
+assert(restored:GetExperiencePoints()==52)
 UnitManager.Kill=function(u) u.dead=true end
 local district={}
 function CityManager.GetDistrictAt(x,y) if x==0 and y==0 then return district end end
