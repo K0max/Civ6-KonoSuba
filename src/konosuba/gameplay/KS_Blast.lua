@@ -134,7 +134,9 @@ local function creditKill(owner,id,killer,killerID)
   p:SetProperty('CHOMUSUKE_KILLS',F.prop(p,'CHOMUSUKE_KILLS')+1)
   applyGrowth(p,cat)
   local kills=F.prop(p,'CHOMUSUKE_KILLS')
-  print('[KonoSuba] Chomusuke kills='..kills..' strength=+'..(kills*3)..' movement=+'..math.min(15,kills))
+  local combat=cat.GetCombat and cat:GetCombat() or 'unknown'
+  local moves=cat.GetMaxMoves and cat:GetMaxMoves() or 'unknown'
+  print('[KonoSuba] Chomusuke kills='..kills..' combat='..combat..' maxMoves='..moves)
 end
 -- Gameplay still exposes both combatants during delayed death.
 local function combatSide(owner,id,enemy,enemyID)

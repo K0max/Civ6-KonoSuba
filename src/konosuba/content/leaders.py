@@ -674,15 +674,23 @@ def register():
                 f"INSERT INTO UnitUpgrades (Unit,UpgradeUnit) SELECT '{t}',UpgradeUnit FROM UnitUpgrades WHERE Unit='UNIT_{src}'"
             )
     db.section = "Leaders"
+    # The stock unit panel reads GetCombat(). Use the same owner modifier as
+    # the Nihang so permanent growth is part of melee strength outside combat.
+    cat_class = "CLASS_KS_CHOMUSUKE"
+    row("Tags", Tag=cat_class, Vocabulary="ABILITY_CLASS")
+    row("TypeTags", Type="UNIT_CHOMUSUKE", Tag=cat_class)
+    strength = "MODIFIER_UNIT_ADJUST_BASE_COMBAT_STRENGTH"
+    growth = [1 << i for i in range(31)]
     for mid, mtype, amt in [
-        ("KS_CAT2_STR", "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH", 15),
-        ("KS_CAT3_STR", "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH", 20),
+        *((f"KS_CHOMUSUKE_STR_{n}", strength, n) for n in growth),
+        ("KS_CAT2_STR", strength, 15),
+        ("KS_CAT3_STR", strength, 20),
         ("KS_CAT3_MOVE", "MODIFIER_PLAYER_UNIT_ADJUST_MOVEMENT", 1),
         *(
             (f"KS_CAT_HUNT_MOVE_{n}", "MODIFIER_PLAYER_UNIT_ADJUST_MOVEMENT", n)
             for n in (1, 2, 4, 8)
         ),
-        ("KS_CAT4_STR", "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH", 25),
+        ("KS_CAT4_STR", strength, 25),
     ]:
         row("Modifiers", ModifierId=mid, ModifierType=mtype)
         row("ModifierArguments", ModifierId=mid, Name="Amount", Value=amt)
@@ -704,6 +712,7 @@ def register():
             "KS_CAT3_STR",
         ],
         "CHOMUSUKE4": ["KS_CAT4_STR"],
+        **{f"CHOMUSUKE_STR_{n}": [f"KS_CHOMUSUKE_STR_{n}"] for n in growth},
         **{f"CHOMUSUKE_HUNT_{n}": [f"KS_CAT_HUNT_MOVE_{n}"] for n in (1, 2, 4, 8)},
         "SPY": ["SPY_CAT_BURGLAR", "SPY_CON_ARTIST"],
     }.items():
@@ -716,6 +725,8 @@ def register():
             Description="LOC_" + (fire if key.startswith("CHOMUSUKE") else trade) + "_DESCRIPTION",
             Inactive=1,
         )
+        if key.startswith("CHOMUSUKE"):
+            row("TypeTags", Type=ability, Tag=cat_class)
         for ref in refs:
             row("UnitAbilityModifiers", UnitAbilityType=ability, ModifierId=ref)
         if key == "SPY":

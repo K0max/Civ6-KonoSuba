@@ -291,29 +291,7 @@ def register():
             None,
             {"Amount": -10},
         ),
-        *(
-            (
-                f"ABILITY_KS_CHOMUSUKE_STR_{1 << i}",
-                f"KS_CHOMUSUKE_STR_{1 << i}",
-                "MODIFIER_UNIT_ADJUST_COMBAT_STRENGTH",
-                None,
-                {"Amount": 1 << i},
-            )
-            for i in range(31)
-        ),
     ]:
-        if ab.startswith("ABILITY_KS_CHOMUSUKE_STR_"):
-            amount = args["Amount"]
-            row(
-                "ModifierStrings",
-                ModifierId=mid,
-                Context="Preview",
-                Text=loc(
-                    mid + "_PREVIEW",
-                    f"+{amount} [ICON_Strength] 魔力吞噬",
-                    f"+{amount} [ICON_Strength] Soul Devouring",
-                ),
-            )
         kind(ab, "ABILITY")
         row(
             "UnitAbilities",
