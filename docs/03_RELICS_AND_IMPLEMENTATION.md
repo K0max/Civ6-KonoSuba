@@ -37,7 +37,7 @@
 ### 2.2 专属伟人：赛西莉 (`GREAT_PERSON_INDIVIDUAL_CECILY`)
 - **注册表**：`Types`、`GreatPersonIndividuals`、`GreatPersonClasses`。专属类别 `GREAT_PERSON_CLASS_KS_CECILY` 关闭公开招募（`AvailableInTimeline=0`），保留大预言家单位。仅阿库娅建立首都时赠送一次。
 - **立绘**：`assets/images/great_people/cecily.png`
-- **行为**：激活后直接创立 `RELIGION_AXIS_CHURCH`（阿克西斯教），无视原版大预言家剩余数量限制。
+- **行为**：激活后使用原版宗教和信条选择界面。`ExcludedGreatPersonClasses` 仅对阿库娅排除普通大预言家，保留赛西莉的专属类别。
 
 ## 3. 状态键清单 (`Player:SetProperty` / `City:SetProperty`)
 

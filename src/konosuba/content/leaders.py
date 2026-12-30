@@ -38,8 +38,8 @@ def register():
             "Aqua",
             "阿克西斯教的奇迹与负债",
             "Miracles and Debts of the Axis Church",
-            "所有城市 +15% [ICON_Faith] 信仰值、-5% [ICON_Science] 科技值。拥有淡水来源的城市 +2 [ICON_Housing] 住房与 +1 [ICON_Amenities] 宜居度；建造水渠与浴场时 +50% [ICON_Production] 生产力。开局在首都免费获得专属宗教伟人“赛西莉”以快速创立阿克西斯教。所有陆地与海军军事单位每回合额外消耗 1 [ICON_Gold] 金币维护费；国库赤字会自动转入债务账本并垫平国库，负债期间所有城市 -2 [ICON_Amenities] 宜居度、所有军事单位 -3 [ICON_Strength] 战斗力，每回合正收入的 50% 自动用于还债。[NEWLINE]阿克西斯教团总部替代圣地。解锁 3 项专属城市项目。",
-            "+15% [ICON_Faith] Faith and -5% [ICON_Science] Science in all cities. Cities with fresh water gain +2 [ICON_Housing] Housing and +1 [ICON_Amenities] Amenity; +50% [ICON_Production] Production toward Aqueducts and Baths. Starts with the unique Great Prophet Cecily in the Capital to found Axis Church. Land and naval military units cost +1 [ICON_Gold] Gold maintenance per turn; deficits move to a debt ledger (while in debt, -2 [ICON_Amenities] Amenities and -3 [ICON_Strength] Combat Strength; 50% of positive income auto-repays debt).[NEWLINE]Axis Church Headquarters replaces the Holy Site. Unlocks 3 unique city projects.",
+            "所有城市 +15% [ICON_Faith] 信仰值、-5% [ICON_Science] 科技值。拥有淡水来源的城市 +2 [ICON_Housing] 住房与 +1 [ICON_Amenities] 宜居度；建造水渠与浴场时 +50% [ICON_Production] 生产力。开局在首都免费获得专属宗教伟人“赛西莉”用于创教，无法再招募普通大预言家。所有陆地与海军军事单位每回合额外消耗 1 [ICON_Gold] 金币维护费；国库赤字会自动转入债务账本并垫平国库，负债期间所有城市 -2 [ICON_Amenities] 宜居度、所有军事单位 -3 [ICON_Strength] 战斗力，每回合正收入的 50% 自动用于还债。[NEWLINE]阿克西斯教团总部替代圣地。解锁 3 项专属城市项目。",
+            "+15% [ICON_Faith] Faith and -5% [ICON_Science] Science in all cities. Cities with fresh water gain +2 [ICON_Housing] Housing and +1 [ICON_Amenities] Amenity; +50% [ICON_Production] Production toward Aqueducts and Baths. Starts with the unique Great Prophet Cecily in the Capital to found a religion. Cannot recruit other Great Prophets. Land and naval military units cost +1 [ICON_Gold] Gold maintenance per turn; deficits move to a debt ledger (while in debt, -2 [ICON_Amenities] Amenities and -3 [ICON_Strength] Combat Strength; 50% of positive income auto-repays debt).[NEWLINE]Axis Church Headquarters replaces the Holy Site. Unlocks 3 unique city projects.",
         ),
         (
             "惠惠",
@@ -446,6 +446,11 @@ def register():
         mod(trade, typ, 20, **({"IncludeCivilian": 1} if family == "UNITS" else {}))
     # Hidden classes still need an AI pseudo-yield, just like the stock Comandante General.
     # Copy the Prophet definition but keep Cecily out of the recruitment timeline.
+    row(
+        "ExcludedGreatPersonClasses",
+        GreatPersonClassType="GREAT_PERSON_CLASS_PROPHET",
+        TraitType=water,
+    )
     kind("GREAT_PERSON_CLASS_KS_CECILY", "GREAT_PERSON_CLASS")
     sql("""INSERT INTO GreatPersonClasses
         (GreatPersonClassType,Name,UnitType,DistrictType,MaxPlayerInstances,PseudoYieldType,IconString,ActionIcon,AvailableInTimeline)

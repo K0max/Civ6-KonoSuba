@@ -57,6 +57,20 @@ class BuildTest(unittest.TestCase):
             ("PSEUDOYIELD_GPP_PROPHET", 0),
         )
 
+        self.assertIn("ExcludedGreatPersonClasses", sql)
+        import xml.etree.ElementTree as ET
+
+        for file in ("KS_Icons.xml", "Axel_Icons.xml"):
+            if file not in self.files:
+                continue
+            icons = ET.parse(self.src / file)
+            for name, source, index in (("AXIS", "BUDDHISM", "1"), ("ERIS", "CATHOLICISM", "2")):
+                rows = icons.findall(f".//Row[@Name='ICON_RELIGION_{name}_CHURCH']")
+                self.assertEqual(
+                    {(r.get("Atlas"), r.get("Index")) for r in rows},
+                    {("ICON_ATLAS_RELIGIONS", index), ("ICON_ATLAS_RELIGIONS_" + source, "0")},
+                )
+
     def test_moment_illustrations(self):
         sql = (self.src / "KS_Moments.sql").read_text("utf8")
         governors = (self.src / "KS_Governors.sql").read_text("utf8")

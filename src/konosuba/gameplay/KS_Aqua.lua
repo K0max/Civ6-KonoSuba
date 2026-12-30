@@ -48,21 +48,103 @@ end
 F.on(Events.PlayerTurnActivated,'aqua_turn',function(id)
   if F.role(id)=='AQUA' then F.tide(Players[id]) end
 end)
+local function barbarian(id)
+  local cfg=PlayerConfigurations[id]
+  if cfg and cfg:GetCivilizationTypeName()=='CIVILIZATION_BARBARIAN' then return true end
+  local player=Players[id]
+  return player and player.IsBarbarian and player:IsBarbarian()
+end
 local function clean(c)
-  local hit,seen=false,{}
-  local function sweep(q)
-    if not q or seen[q:GetIndex()] then return end
-    seen[q:GetIndex()]=true
+  local zone,plots,seen,targets={},{},{},{}
+  local function add(q)
+    if zone[q:GetIndex()] then return end
+    zone[q:GetIndex()]=true
+    plots[#plots+1]=q
+  end
+  F.each(c:GetX(),c:GetY(),2,add)
+  -- Gameplay returns plot objects, unlike the UI's purchased plot indices.
+  for _,q in ipairs(c:GetOwnedPlots()) do add(q) end
+  local function collect(u)
+    if not barbarian(u:GetOwner()) then return end
+    local key=u:GetOwner()..':'..u:GetID()
+    if seen[key] then return end
+    seen[key]=true
+    targets[#targets+1]=u
+  end
+  for _,player in ipairs(PlayerManager.GetAlive()) do
+    if barbarian(player:GetID()) then
+      for _,u in player:GetUnits():Members() do
+        local q=Map.GetPlot(u:GetX(),u:GetY())
+        if q and zone[q:GetIndex()] then collect(u) end
+      end
+    end
+  end
+  for _,q in ipairs(plots) do
+    for _,u in pairs(Units.GetUnitsInPlot(q)) do collect(u) end
+  end
+  table.sort(targets,function(a,b) return a:GetID()<b:GetID() end)
+  local count=0
+  for _,u in ipairs(targets) do
+    if F.safe('purification_damage',F.hurt,u,45) then count=count+1 end
+  end
+  print('[KonoSuba] Purification targets hit: '..count)
+  local hit=false
+  local fallout=Game.GetFalloutManager and Game.GetFalloutManager()
+  for _,q in ipairs(plots) do
     local r=GameInfo.Resources[q:GetResourceType()]
     if r and (r.ResourceType=='RESOURCE_TEA' or r.ResourceType=='RESOURCE_WINE' or r.ResourceType=='RESOURCE_COFFEE') and q:GetOwner()==c:GetOwner() then hit=true end
     if q:GetImprovementType()==GameInfo.Improvements.IMPROVEMENT_BARBARIAN_CAMP.Index then ImprovementBuilder.SetImprovementType(q,-1,-1) end
-    if GameInfo.Features.FEATURE_FALLOUT and q:GetFeatureType()==GameInfo.Features.FEATURE_FALLOUT.Index then TerrainBuilder.SetFeatureType(q,-1) end
-    for _,u in ipairs(Units.GetUnitsInPlot(q)) do if Players[u:GetOwner()]:IsBarbarian() then F.hurt(u,45) end end
+    if fallout and fallout:HasFallout(q:GetIndex()) then fallout:RemoveFallout(q:GetIndex()) end
   end
-  for _,i in ipairs(Map.GetCityPlots():GetPurchasedPlots(c)) do sweep(Map.GetPlotByIndex(i)) end
-  F.each(c:GetX(),c:GetY(),2,sweep)
   if hit then F.buff(c,'PURIFY',5) end
 end
+
+-- Keep combat pillage intact. Only undo new structural damage within this event.
+local protected={}
+local function snapshot(c,records)
+  if not F.district(c,'AXIS_CHURCH') then return end
+  local hq=GameInfo.Districts.DISTRICT_AXIS_CHURCH.Index
+  for _,q in ipairs(c:GetOwnedPlots()) do
+    if q:GetDistrictType()==hq then
+      local idx=q:GetIndex()
+      local intact={}
+      local buildings=c:GetBuildings()
+      for b in GameInfo.Buildings() do
+        if (b.PrereqDistrict=='DISTRICT_HOLY_SITE' or b.PrereqDistrict=='DISTRICT_AXIS_CHURCH')
+          and buildings:HasBuilding(b.Index) and not buildings:IsPillaged(b.Index) then
+          intact[#intact+1]=b.Index
+        end
+      end
+      records[#records+1]={city=c,plot=idx,buildings=intact,intact=not c:GetDistricts():IsPillaged(hq,idx)}
+      return
+    end
+  end
+end
+F.on(Events.RandomEventStarted,'axis_before_disaster',function(kind,_,x,y,_,id)
+  local records={}
+  protected[id or kind]=records
+  for _,p in ipairs(PlayerManager.GetAliveMajors()) do
+    for _,c in p:GetCities():Members() do snapshot(c,records) end
+  end
+end)
+local function restore(record)
+  local c=record.city
+  local hq=GameInfo.Districts.DISTRICT_AXIS_CHURCH.Index
+  local districts=c:GetDistricts()
+  if not districts:HasDistrict(hq) then return end
+  if record.intact and districts:IsPillaged(hq,record.plot) then
+    districts:SetDistrictPillaged(hq,false,record.plot)
+  end
+  local buildings=c:GetBuildings()
+  for _,idx in ipairs(record.buildings) do
+    if buildings:HasBuilding(idx) and buildings:IsPillaged(idx) then buildings:SetPillaged(idx,false) end
+  end
+end
+F.on(Events.RandomEventOccurred,'axis_after_disaster',function(kind,_,x,y,_,id)
+  local records=protected[id or kind]
+  protected[id or kind]=nil
+  for _,record in ipairs(records or {}) do F.safe('axis_restore',restore,record) end
+end)
 function F.tideProject(p,c,k)
   if k=='AXIS_BANQUET' then
     F.give(p,'GOLD',-50); settle(p,false); F.buff(c,'BANQUET',5)

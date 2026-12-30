@@ -345,6 +345,12 @@ def check(src=None):
                     "PSEUDOYIELD_GPP_PROPHET",
                 ):
                     raise ValueError(f"Unexpected Cecily recruitment settings: {cecily}")
+                excluded = db.execute("""
+                    SELECT GreatPersonClassType FROM ExcludedGreatPersonClasses
+                    JOIN LeaderTraits USING(TraitType) WHERE LeaderType='LEADER_AQUA'
+                """).fetchall()
+                if excluded != [("GREAT_PERSON_CLASS_PROPHET",)]:
+                    raise ValueError(f"Unexpected Aqua exclusions: {excluded}")
                 print("Crimson Mage access and Cecily recruitment OK")
                 loading = dict(
                     db.execute("""SELECT cl.LeaderType, li.ForegroundImage FROM CivilizationLeaders cl

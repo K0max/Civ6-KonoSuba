@@ -28,6 +28,9 @@ def register():
         ["BUDDHISM", "CATHOLICISM"],
     ):
         kind(t, "RELIGION")
+        # ReligionScreen requests the shared atlas at 22/50/100 and a separate 270px preview.
+        icon(t, "RELIGIONS", {"BUDDHISM": 1, "CATHOLICISM": 2}[src])
+        icon(t, "RELIGIONS_" + src, 0)
         sql(
             f"INSERT INTO Religions (ReligionType,Name,IconString,Color) SELECT '{t}','{loc(t, cn, en)}',IconString,Color FROM Religions WHERE ReligionType='RELIGION_{src}'"
         )
@@ -107,12 +110,12 @@ def register():
             if d == guild
             else "酒馆替代娱乐中心，建造所需的 [ICON_Production] 生产力更少。[NEWLINE][NEWLINE]建成后提供 +2 [ICON_Amenities] 宜居度、+2 [ICON_Gold] 金币、+2 [ICON_Food] 食物与 +1 [ICON_Culture] 文化值。每相邻 1 个市中心或冒险者公会额外提供 +2 [ICON_Gold] 金币与 +1 [ICON_Culture] 文化值。作为阿库娅“大宴会艺：花鸟风月”项目的前置区域。"
             if d == tavern
-            else "阿克西斯教团总部替代圣地，仅限阿库娅建造，所需的 [ICON_Production] 生产力更少。[NEWLINE][NEWLINE]建成后提供 +2 [ICON_Faith] 信仰值与 1 个专属遗物收藏位，并使本城向外释放的宗教传播压力 +100%。每处相邻山脉或自然奇观 +2 [ICON_Faith] 信仰值；每处相邻河流或树林 +1 [ICON_Faith] 信仰值。解锁城市项目“强行入教推广”。",
+            else "阿克西斯教团总部替代圣地，仅限阿库娅建造，所需的 [ICON_Production] 生产力更少。总部及其内部建筑免受自然灾害破坏。[NEWLINE][NEWLINE]建成后提供 +2 [ICON_Faith] 信仰值与 1 个专属遗物收藏位，并使本城向外释放的宗教传播压力 +100%。每处相邻山脉或自然奇观 +2 [ICON_Faith] 信仰值；每处相邻河流或树林 +1 [ICON_Faith] 信仰值。解锁城市项目“强行入教推广”。",
             "The Adventurers Guild replaces the Encampment and costs less to build. It retains the Encampment’s defenses and military training facilities.[NEWLINE][NEWLINE]Provides +2 [ICON_Gold] Gold, +1 [ICON_Amenities] Amenity, 1 unique relic slot, and -50% [ICON_Gold] Gold cost to purchase military units in this city. +1 [ICON_Gold] Gold from an adjacent City Center and +1 [ICON_Gold] Gold for every 2 adjacent districts. Clearing a Barbarian Outpost within 5 tiles grants +50 [ICON_Gold] Gold, +15 [ICON_Culture] Culture, and +15 [ICON_Science] Science; defeating a Barbarian unit grants +15 [ICON_Gold] Gold and heals 15 HP. Completing your first Adventurers Guild grants Chunchunmaru for free.[NEWLINE]Each excavated artifact has a 30% chance to grant an extra unique relic not already held or pending. If all slots are full, the relic waits. Targeted rewards take priority."
             if d == guild
             else "The Tavern replaces the Entertainment Complex and costs less to build.[NEWLINE][NEWLINE]Provides +2 [ICON_Amenities] Amenities, +2 [ICON_Gold] Gold, +2 [ICON_Food] Food, and +1 [ICON_Culture] Culture. +2 [ICON_Gold] Gold and +1 [ICON_Culture] Culture for each adjacent City Center or Adventurers Guild. Prerequisite district for Aqua's Nature's Beauty project."
             if d == tavern
-            else "Aqua’s Axis Church Headquarters replaces the Holy Site and costs less to build.[NEWLINE][NEWLINE]Provides +2 [ICON_Faith] Faith, 1 unique relic slot, and +100% religious pressure exerted by this city. +2 [ICON_Faith] Faith for each adjacent Mountain or Natural Wonder; +1 [ICON_Faith] Faith for each adjacent River or Woods tile. Unlocks the Forced Conversion project.",
+            else "Aqua’s Axis Church Headquarters replaces the Holy Site and costs less to build. Natural disasters cannot pillage this district or its buildings.[NEWLINE][NEWLINE]Provides +2 [ICON_Faith] Faith, 1 unique relic slot, and +100% religious pressure exerted by this city. +2 [ICON_Faith] Faith for each adjacent Mountain or Natural Wonder; +1 [ICON_Faith] Faith for each adjacent River or Woods tile. Unlocks the Forced Conversion project.",
         )
         cols = "PrereqTech,PrereqCivic,RequiresPlacement,RequiresPopulation,NoAdjacentCity,Aqueduct,InternalOnly,CaptureRemovesBuildings,CaptureRemovesCityDefenses,MilitaryDomain,PlunderType,PlunderAmount,CostProgressionModel,CostProgressionParam1,Appeal,AllowsHolyCity,Maintenance,ZOC,HitPoints,CityStrengthModifier,AdvisorType"
         ent = 2 if d == tavern else 1 if d == guild else 0

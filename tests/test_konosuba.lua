@@ -59,7 +59,7 @@ Events=setmetatable({},{__index=function(_,k) return {Add=function(fn) local pre
 GameEvents=Events
 Locale={Lookup=function(k) return k end}
 local mountain
-local function plot(x,y) return obj{GetTerrainType=function() return x==mountain and y==0 and 1 or 0 end,GetFeatureType=function() return -1 end,x=x,y=y,GetOwner=function() return -1 end,GetIndex=function()return x*100+y end,GetImprovementType=function() return -1 end} end
+local function plot(x,y) return obj{GetResourceType=function() return -1 end,GetTerrainType=function() return x==mountain and y==0 and 1 or 0 end,GetFeatureType=function() return -1 end,x=x,y=y,GetOwner=function() return -1 end,GetIndex=function()return x*100+y end,GetImprovementType=function() return -1 end} end
 Map={GetPlot=plot,GetPlotDistance=function(x,y,a,b) return math.max(math.abs(x-a),math.abs(y-b),math.abs(x-a+y-b)) end}
 function Map.GetAdjacentPlot(x,y,dir)
   local d=({{1,0},{1,-1},{0,-1},{-1,0},{-1,1},{0,1}})[dir+1]
@@ -89,6 +89,51 @@ KS.each(0,0,2,function(_,d) rings[d]=rings[d]+1 end)
 assert(rings[0]==1 and rings[1]==6 and rings[2]==12)
 assert(KS.damage(0)==100 and KS.damage(1)==80 and KS.damage(2)==50 and KS.damage(3)==30)
 assert(KS.range(p,c)==12 and KS.radius(c)==2)
+do
+  local oldAlive,oldUnits,oldKill=PlayerManager.GetAlive,Units.GetUnitsInPlot,UnitManager.Kill
+  local hq=plot(4,0)
+  function hq:GetDistrictType() return 'DISTRICT_AXIS_CHURCH' end
+  function c:GetOwnedPlots() return {hq,plot(1,0)} end
+  local function unit(id,owner,x,damage)
+    local u=obj{x=x,damage=damage}
+    function u:GetID() return id end
+    function u:GetOwner() return owner end
+    function u:GetDamage() return self.damage end
+    function u:ChangeDamage(n) self.damage=self.damage+n end
+    return u
+  end
+  local near,far,outside,friend=unit(1,63,1,0),unit(2,63,4,60),unit(3,63,3,0),unit(4,0,1,0)
+  PlayerConfigurations[63]={GetCivilizationTypeName=function() return 'CIVILIZATION_BARBARIAN' end}
+  PlayerManager.GetAlive=function() return {p,{GetID=function() return 63 end,GetUnits=function() return list{near,far,outside} end}} end
+  Units.GetUnitsInPlot=function(q) return q:GetIndex()==100 and {near,friend} or {} end
+  UnitManager.Kill=function(u) u.dead=true end
+  GameInfo.Improvements=registry()
+  KS.tideProject(p,c,'AXIS_PURIFICATION')
+  assert(near.damage==45 and far.dead and outside.damage==0 and friend.damage==0)
+  PlayerConfigurations[63]=nil
+  PlayerManager.GetAlive,Units.GetUnitsInPlot,UnitManager.Kill=oldAlive,oldUnits,oldKill
+  local buildings=GameInfo.Buildings
+  local defs={{Index=1,PrereqDistrict='DISTRICT_HOLY_SITE'},{Index=2,PrereqDistrict='DISTRICT_AXIS_CHURCH'},{Index=3,PrereqDistrict='DISTRICT_CAMPUS'}}
+  GameInfo.Buildings=setmetatable({},{__call=function() local i=0;return function() i=i+1;return defs[i] end end})
+  local district='DISTRICT_AXIS_CHURCH'
+  state[district],state[1],state[2],state[3]=true,true,true,true
+  local damage={[2]=true}
+  local oldCheck=c.IsPillaged
+  function c:IsPillaged(i) return damage[i] end
+  function c:SetDistrictPillaged(i,value,idx) assert(i==district and idx==400);damage[i]=value end
+  function c:SetPillaged(i,value) damage[i]=value end
+  callbacks.RandomEventStarted(1,1,4,0,0,10)
+  damage[district],damage[1],damage[3]=true,true,true
+  callbacks.RandomEventOccurred(1,1,4,0,0,10)
+  assert(not damage[district] and not damage[1] and damage[2] and damage[3])
+  damage[district]=true
+  callbacks.RandomEventStarted(1,1,4,0,0,11)
+  callbacks.RandomEventOccurred(1,1,4,0,0,11)
+  assert(damage[district])
+  state[district],state[1],state[2],state[3]=nil,nil,nil,nil
+  c.GetOwnedPlots,c.IsPillaged,c.SetDistrictPillaged,c.SetPillaged=nil,oldCheck,nil,nil
+  GameInfo.Buildings=buildings
+end
 local grants=0
 GameInfo.GreatPersonIndividuals={GREAT_PERSON_INDIVIDUAL_CECILY={Index=17}}
 function Game.GetGreatPeople() return {CreatePerson=function(_,id,ind,x,y,...)
