@@ -48,8 +48,8 @@ def register():
     )
     loc(
         "KS_CONFIRM_TARGET",
-        "向单元格（{1_X}，{2_Y}）发射爆裂魔法？[NEWLINE]半径 {3_Radius} 格内的单位、城市和改良设施都会受到波及，包括己方目标。",
-        "Cast Explosion at ({1_X}, {2_Y})?[NEWLINE]All units, cities and improvements within {3_Radius} tiles will be hit, including your own.",
+        "确认向选定目标发射爆裂魔法？[NEWLINE]半径 {1_Radius} 格内的单位、城市和改良设施都会受到波及，包括己方目标。",
+        "Cast Explosion on the selected target?[NEWLINE]All units, cities and improvements within {1_Radius} tiles will be hit, including your own.",
     )
     loc("KS_RETARGET", "重新选点", "Choose another target")
     loc("KS_FIRE", "确认发射", "Confirm launch")

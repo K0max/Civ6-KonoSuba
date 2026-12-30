@@ -126,7 +126,7 @@ local function testEffect()
     local before=requests
     assert(ContextPtr.input(click))
     assert(popup and not ContextPtr.frame and requests==before)
-    assert(popup.label=='LOC_KS_FIRE')
+    assert(popup.label=='LOC_KS_FIRE' and popup.text=='LOC_KS_CONFIRM_TARGET2')
     popup.cancel()
     popup.confirm()
     tile.owner=1

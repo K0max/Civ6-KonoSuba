@@ -133,7 +133,7 @@ local function confirmTarget(q)
   local dialog=PopupDialogInGame:new('KS_ConfirmExplosion')
   local wars,legal=F.blastWars(Players[owner],q,args.Radius)
   if #wars>0 then args.WarTargets=table.concat(wars,',') end
-  local text=Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.TargetX,args.TargetY,args.Radius)
+  local text=Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.Radius)
   if not legal then
     text=Locale.Lookup('LOC_KS_WAR_BLOCKED')
   elseif #wars>0 then
