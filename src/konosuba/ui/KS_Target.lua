@@ -178,6 +178,26 @@ local function input(msg)
   end
   return false
 end
+-- Gathering Storm adds empire-wide stockpile bonuses to every strategic
+-- resource. Only the Mana line has a spell-specific limit, even under [+].
+local function refreshManaTooltip()
+  local id=Game.GetLocalPlayer()
+  if id<0 or F.role(id)~='MEGUMIN' then return end
+  local stack=ContextPtr:LookUpControl('/InGame/TopPanel/ResourceStack')
+  if not stack then return end
+  local name=Locale.Lookup(GameInfo.Resources.RESOURCE_KS_MANA.Name)
+  for _,row in pairs(stack:GetChildren()) do
+    for _,label in pairs(row:GetChildren()) do
+      local tip=label:GetToolTipString()
+      local _,last=string.find(tip or '',name,1,true)
+      if last then
+        local tail=tip:sub(last+1)
+        local fixed=tail:gsub('^([^%d]*%d+/)%d+',function(prefix) return prefix..'1' end,1)
+        if fixed~=tail then label:SetToolTipString(tip:sub(1,last)..fixed) end
+      end
+    end
+  end
+end
 local function init()
   if ExposedMembers then
     ExposedMembers.KS_Float = function(msg, x, y)
@@ -188,7 +208,8 @@ local function init()
   end
   Controls.Cast:RegisterCallback(Mouse.eLClick, aim)
   ContextPtr:SetInputHandler(input, true)
-  Events.LoadScreenClose.Add(update)
+  Events.LoadScreenClose.Add(function() update(); refreshManaTooltip() end)
+  Events.PlayerResourceChanged.Add(refreshManaTooltip)
   Events.LocalPlayerChanged.Add(function() stopEffect();update() end)
   Events.CitySelectionChanged.Add(update)
   Events.InterfaceModeChanged.Add(function()
@@ -203,6 +224,7 @@ local function init()
   Events.LocalPlayerTurnBegin.Add(update)
   Events.LocalPlayerTurnEnd.Add(function() stopEffect();cancel() end)
   Events.GameCoreEventPublishComplete.Add(function()
+    refreshManaTooltip()
     if not selected then update() end
   end)
   print('[KonoSuba] targeting UI initialized')

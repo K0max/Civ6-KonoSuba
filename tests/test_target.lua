@@ -22,7 +22,11 @@ end
 Controls={Cast=control(),CastIcon=control()}
 ContextPtr=control()
 local actions=control()
+local manaLabel=control()
+function manaLabel:GetToolTipString() return self.tip end
+local stack={GetChildren=function() return {{GetChildren=function() return {manaLabel} end}} end}
 function ContextPtr:LookUpControl(path)
+  if path=='/InGame/TopPanel/ResourceStack' then return stack end
   assert(path=='/InGame/CityPanel/ActionStack')
   return actions
 end
@@ -36,7 +40,7 @@ end})
 local id,leader,chosen=-1,'LEADER_MEGUMIN',nil
 Game={GetLocalPlayer=function() return id end}
 UI={GetHeadSelectedCity=function() return chosen end,SelectCity=function(c) chosen=c end,LookAtPlot=function() end}
-GameInfo={Resources={RESOURCE_KS_MANA={Index=9}},Buildings={BUILDING_EXPLOSION_CIRCLE={Index=7}}}
+GameInfo={Resources={RESOURCE_KS_MANA={Index=9,Name='Mana'}},Buildings={BUILDING_EXPLOSION_CIRCLE={Index=7}}}
 PlayerConfigurations={[0]={
   GetCivilizationTypeName=function() return 'CIVILIZATION_AXEL' end,
   GetLeaderTypeName=function() return leader end
@@ -161,7 +165,12 @@ function testTarget()
   local cast=Controls.Cast
   assert(ContextPtr.hidden)
   id=0
+  manaLabel.tip='Uranium[NEWLINE]51/55 stock[NEWLINE]Mana[NEWLINE]1/30 stock[NEWLINE]Oil[NEWLINE]4/55 stock'
   Events.LoadScreenClose()
+  assert(manaLabel.tip=='Uranium[NEWLINE]51/55 stock[NEWLINE]Mana[NEWLINE]1/1 stock[NEWLINE]Oil[NEWLINE]4/55 stock')
+  manaLabel.tip='Mana[NEWLINE]1/90 stock'
+  Events.PlayerResourceChanged()
+  assert(manaLabel.tip=='Mana[NEWLINE]1/1 stock')
   assert(not ContextPtr.hidden and cast.hidden)
   chosen=city
   Events.CitySelectionChanged()
