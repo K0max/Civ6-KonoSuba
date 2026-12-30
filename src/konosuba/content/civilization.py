@@ -86,11 +86,17 @@ def register():
         f"INSERT INTO CivilizationCitizenNames (CivilizationType,CitizenName,Female,Modern) SELECT '{civ}',CitizenName,Female,Modern FROM CivilizationCitizenNames WHERE CivilizationType='CIVILIZATION_CHINA'"
     )
     tavern = "DISTRICT_AXEL_TAVERN"
+    replaces = {"ENCAMPMENT": "军营", "ENTERTAINMENT_COMPLEX": "娱乐中心", "HOLY_SITE": "圣地"}
     for d, src, owner, cn, en, y, idx in [
         (guild, "ENCAMPMENT", base, "冒险者公会", "Adventurers Guild", "GOLD", 3),
         (tavern, "ENTERTAINMENT_COMPLEX", base, "酒馆", "Tavern", "GOLD", 7),
         (temple, "HOLY_SITE", water, "阿克西斯教团总部", "Axis Church Headquarters", "FAITH", 1),
     ]:
+        loc(
+            "KS_LOADING_" + d,
+            "替代" + replaces[src] + "的特色区域",
+            "Replaces the " + src.replace("_", " ").title(),
+        )
         kind(d, "DISTRICT")
         icon(d, "DISTRICTS", idx)
         entry(

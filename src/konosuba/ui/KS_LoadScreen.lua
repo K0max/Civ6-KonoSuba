@@ -6,6 +6,14 @@ local leaderTraits=GetLeaderUniqueTraits
 local civTraits=GetCivilizationUniqueTraits
 local leaderBuildings
 
+local function appendItem(units,item)
+  if item.Type=='DISTRICT_ADVENTURERS_GUILD' or item.Type=='DISTRICT_AXEL_TAVERN'
+      or item.Type=='DISTRICT_AXIS_CHURCH' then
+    item.Description='LOC_KS_LOADING_'..item.Type
+  end
+  table.insert(units,item)
+end
+
 function GetLeaderUniqueTraits(...)
   local abilities,units,buildings=leaderTraits(...)
   leaderBuildings=buildings
@@ -22,9 +30,9 @@ function GetCivilizationUniqueTraits(civ,...)
   -- The stock caller already holds the leader lists. Keep its original order:
   -- leader units, civ units, leader buildings, civ buildings and districts.
   if first then
-    for _,item in ipairs(first) do table.insert(units,item) end
+    for _,item in ipairs(first) do appendItem(units,item) end
     for i=#first,1,-1 do first[i]=nil end
   end
-  for _,item in ipairs(buildings) do table.insert(units,item) end
+  for _,item in ipairs(buildings) do appendItem(units,item) end
   return abilities,units,{}
 end

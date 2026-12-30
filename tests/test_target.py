@@ -18,18 +18,23 @@ class TargetTest(unittest.TestCase):
             lua = validate(src)
             lua.execute("""
                 function include(name) assert(name=="LoadScreen") end
-                function GetLeaderUniqueTraits() return {},{"cat"},{"circle"} end
-                function GetCivilizationUniqueTraits() return {},{"thief","mage"},{"guild","tavern"} end
+                function GetLeaderUniqueTraits() return {},{"cat"},{{Type="DISTRICT_AXIS_CHURCH"}} end
+                function GetCivilizationUniqueTraits()
+                  return {},{"thief","mage"},{{Type="DISTRICT_ADVENTURERS_GUILD"},{Type="DISTRICT_AXEL_TAVERN"}}
+                end
             """)
             lua.execute((src / props.findtext("LuaReplace")).read_text("utf8"))
             lua.execute("""
                 local _,u,b=GetLeaderUniqueTraits()
                 local _,cu,cb=GetCivilizationUniqueTraits("CIVILIZATION_AXEL")
-                assert(table.concat(u,",")..","..table.concat(cu,",")=="cat,thief,mage,circle,guild,tavern")
+                assert(u[1]=="cat" and cu[1]=="thief" and cu[2]=="mage")
+                assert(cu[3].Description=="LOC_KS_LOADING_DISTRICT_AXIS_CHURCH")
+                assert(cu[4].Description=="LOC_KS_LOADING_DISTRICT_ADVENTURERS_GUILD")
+                assert(cu[5].Description=="LOC_KS_LOADING_DISTRICT_AXEL_TAVERN")
                 assert(#b==0 and #cb==0)
                 _,u,b=GetLeaderUniqueTraits()
                 _,cu,cb=GetCivilizationUniqueTraits("CIVILIZATION_CHINA")
-                assert(#u==1 and #b==1 and #cu==2 and #cb==2)
+                assert(#u==1 and #b==1 and #cu==2 and #cb==2 and not cb[1].Description)
             """)
 
     def test_target(self):
