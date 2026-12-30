@@ -1,4 +1,5 @@
 from . import builder as db
+from . import moments
 from .builder import base, bonus, entry, group, icon, kind, loc, mod, req, row, sql
 
 
@@ -290,6 +291,7 @@ def register():
     for key, zh, en, src, skills in governors:
         g = "GOVERNOR_" + key
         kind(g, "GOVERNOR")
+        moments.fallbacks[g] = "GOVERNOR_" + src
         loc(g, zh, en)
         assign_cs = 1 if key == "LUNA" else 0
         sql(

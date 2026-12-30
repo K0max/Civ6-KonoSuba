@@ -32,12 +32,32 @@ class BuildTest(unittest.TestCase):
     def test_gameplay(self):
         simulate(self.src, Path(__file__).with_name("test_konosuba.lua"))
 
+    def test_moment_illustrations(self):
+        sql = (self.src / "KS_Moments.sql").read_text("utf8")
+        governors = (self.src / "KS_Governors.sql").read_text("utf8")
+        self.assertEqual(sql.count("INSERT INTO MomentIllustrations"), 10)
+        self.assertEqual(governors.count("INSERT INTO MomentIllustrations"), 6)
+        self.assertIn("DISTRICT_ADVENTURERS_GUILD", sql)
+        self.assertIn("DISTRICT_AXEL_TAVERN", sql)
+        self.assertIn("DISTRICT_AXIS_CHURCH", sql)
+        if "Axel_Icons.xml" in self.files:
+            for key in ("UNIT_CHOMUSUKE", "GOVERNOR_IRIS", "BUILDING_EXPLOSION_CIRCLE"):
+                filename = f"KS_Moment_{key}.dds"
+                self.assertIn(filename, sql + governors)
+                self.assertIn("Textures/Moments/" + filename, self.files)
+
     def test_without_local_media(self):
         clean = self.root / "clean"
         clean.mkdir()
         files = render(clean, include_media=False)
         validate(clean)
         self.assertIn("KS_Icons.xml", files)
+        self.assertEqual(
+            (clean / "KS_Moments.sql").read_text("utf8").count("FROM MomentIllustrations"), 10
+        )
+        self.assertEqual(
+            (clean / "KS_Governors.sql").read_text("utf8").count("FROM MomentIllustrations"), 6
+        )
         self.assertIn("ArtDefs/Districts.artdef", files)
         self.assertFalse(any(n.endswith((".dds", ".xlp", ".mp3", ".wav")) for n in files))
 

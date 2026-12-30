@@ -81,6 +81,12 @@ def validate(src):
             }
             if phase == "InGameActions":
                 required.update(n for n in files if n.startswith("Textures/Governors/"))
+                sql = (src / "KS_Moments.sql").read_text("utf8")
+                if "KS_Governors.sql" in files:
+                    sql += (src / "KS_Governors.sql").read_text("utf8")
+                for name in re.findall(r"'(KS_Moment_[A-Z_]+\.dds)'", sql):
+                    required.add("Textures/Moments/" + name)
+                    verify_dds(src / "Textures/Moments" / name, (456, 332))
                 anchor = ET.parse(src / "KS_Target.xml").find("./WorldAnchor[@ID='Explosion']")
                 if anchor is None:
                     raise ValueError("Missing spell anchor")

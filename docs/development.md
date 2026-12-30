@@ -38,6 +38,7 @@
 
 | 要修改的行为 | 从哪里开始 | 接着检查什么 |
 | --- | --- | --- |
+| 历史时刻横幅只有文字 | [moments.py](../src/konosuba/content/moments.py) 中的对象 ID、插图类别与原版备用图 | 核对 `KS_Moments.sql` 和 `KS_Governors.sql` 的 `MomentIllustrations` 记录。自定义插图应为 456 × 332 的 DDS，并列入对局内 `ImportFiles`。 |
 | 特色区域能建造但地图上没有模型 | [civilization.py](../src/konosuba/content/civilization.py) 中的 `DistrictReplaces` | [district_art.py](../src/konosuba/district_art.py) 生成的地图及战略视图引用、清单中的 `UpdateArt` |
 | 单位在预期时代无法训练 | [civilization.py](../src/konosuba/content/civilization.py) 中的 `UnitReplaces` 和 `UnitUpgrades` | 来源单位的解锁科技和领袖开局科技，参见[数据库校验](../src/konosuba/database.py) |
 | 总督调任后加成未移除 | [governors.py](../src/konosuba/content/governors.py) 中的晋升与修正器 | [KS_Council.lua](../src/konosuba/gameplay/KS_Council.lua) 中按回合更新的状态 |

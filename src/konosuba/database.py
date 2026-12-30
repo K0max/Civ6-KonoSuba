@@ -7,7 +7,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from .content import scripts
+from .content import moments, scripts
 from .local import GAME, data_path
 
 
@@ -21,6 +21,29 @@ def database(name):
     ids = itertools.count(1 << 40)
     mem.create_function("Make_Hash", 1, lambda _, ids=ids: next(ids))
     return mem
+
+
+def load_moments(db, xp):
+    """Supplement a base-game validation snapshot from Gathering Storm."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='MomentIllustrations'").fetchone():
+        return
+    schema = (xp / "Expansion2_Schema.sql").read_text(encoding="utf-8-sig")
+    tables = ("MomentDataTypes", "MomentIllustrationTypes", "MomentIllustrations")
+    for table in tables:
+        db.execute(re.search(rf'CREATE TABLE "{table}"[^;]+;', schema).group())
+    for expansion in ("Expansion1", "Expansion2"):
+        root = ET.parse(xp / f"{expansion}_Moments.xml")
+        for table in tables:
+            for row in root.findall(f".//{table}/Row"):
+                if (
+                    table == "MomentIllustrations"
+                    and row.get("GameDataType") not in moments.fallbacks.values()
+                ):
+                    continue
+                db.execute(
+                    f"INSERT OR IGNORE INTO {table} ({','.join(row.attrib)}) VALUES ({','.join('?' * len(row.attrib))})",
+                    tuple(row.attrib.values()),
+                )
 
 
 def check_governors(db, src):
@@ -197,6 +220,8 @@ def check(src=None):
                     f"insert into Governors ({','.join(g.attrib)}) values ({','.join('?' * len(g.attrib))})",
                     [{"true": 1, "false": 0}.get(v, v) for v in g.attrib.values()],
                 )
+        if name == "Gameplay" and src is not None:
+            load_moments(db, xp)
         before = set(db.execute("pragma foreign_key_check"))
         if src is None:
             for part, lines in scripts.items():
@@ -304,6 +329,17 @@ def check(src=None):
             actual = db.execute(f"select count(*) from {table} where {condition}").fetchone()[0]
             if actual != count:
                 raise ValueError(f"{table}: expected {count}, got {actual}")
+        if name == "Gameplay" and src is not None:
+            targets = moments.objects(custom_governors)
+            for key in targets:
+                texture = db.execute(
+                    "SELECT Texture FROM MomentIllustrations WHERE MomentIllustrationType=? "
+                    "AND MomentDataType=? AND GameDataType=?",
+                    (*moments.illustration(key), key),
+                ).fetchone()
+                if not texture or not texture[0]:
+                    raise ValueError(f"Missing historic moment illustration: {key}")
+            print("Historic moment illustrations OK", len(targets))
         if name == "Gameplay" and custom_governors:
             check_governors(db, src)
         print(name, "OK", expected)

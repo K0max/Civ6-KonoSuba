@@ -173,7 +173,18 @@ def symbol(key):
     return im
 
 
-def make_art(out, source):
+def make_art(out, source, moment_images):
+    # LargeIllustration in HistoricMoments.xml is 456 x 332 in both views.
+    for key, path in moment_images.items():
+        with Image.open(path) as image:
+            figure = image.convert("RGBA")
+        figure = ImageOps.contain(
+            figure.crop(figure.getbbox()), (436, 312), Image.Resampling.LANCZOS
+        )
+        banner = Image.new("RGBA", (456, 332))
+        banner.alpha_composite(figure, ((456 - figure.width) // 2, (332 - figure.height) // 2))
+        save_dds(banner, out / "Textures/Moments" / f"KS_Moment_{key}.dds")
+
     tiles = []
     mapping = {}
     leaders = {}
