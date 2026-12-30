@@ -263,6 +263,11 @@ def make_art(out, source, moment_images):
             "UNIT_" + alias,
             "UNIT_" + alias + "_PORTRAIT",
         )
+    for stage in ("SKIRMISHER", "RANGER", "SPEC_OPS"):
+        for suffix in ("", "_PORTRAIT"):
+            mapping[f"ICON_UNIT_AXEL_THIEF_{stage}{suffix}"] = mapping[
+                "ICON_UNIT_AXEL_THIEF" + suffix
+            ]
     for tier in ("I", "II"):
         for suffix in ("", "_PORTRAIT"):
             mapping[f"ICON_UNIT_CRIMSON_MAGE_{tier}{suffix}"] = mapping[

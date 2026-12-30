@@ -116,8 +116,7 @@ F.on(Events.Combat,'combat',function(result)
     local owner=Players[attacker.player]
     local u=owner and owner:GetUnits():FindID(attacker.id)
     local pos=result[k.LOCATION]
-    local thief=GameInfo.Units.UNIT_AXEL_THIEF and GameInfo.Units.UNIT_AXEL_THIEF.Index
-    if u and thief and u:GetType()==thief and Game.GetRandNum(100,'KonoSuba thief steal')<40 then
+    if u and F.isThief(u) and Game.GetRandNum(100,'KonoSuba thief steal')<40 then
       F.give(owner,'GOLD',20)
       if pos then F.float(Locale.Lookup('LOC_KS_STEAL_GOLD'),pos.x,pos.y) end
     elseif u and u:GetAbility() and u:GetAbility():GetAbilityCount('ABILITY_KS_IRIS_PILLAGE')>0 and Game.GetRandNum(100,'KonoSuba iris steal')<20 then

@@ -167,6 +167,7 @@ function F.military(u)
   local info=GameInfo.Units[u:GetType()]
   return info and ((info.Combat or 0)>0 or (info.RangedCombat or 0)>0 or (info.Bombard or 0)>0)
 end
+include("KS_Thief")
 include("KS_Aqua")
 include("KS_Blast")
 include("KS_Council")

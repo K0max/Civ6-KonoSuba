@@ -181,6 +181,55 @@ local unlocked={}
 function p:GetTechs() return self end
 function p:HasTech(id) return unlocked[id]==true end
 function p:SetTech(id,v) unlocked[id]=v end
+do
+  local oldRole=role
+  role='KAZUMA'
+  local function thief(unitType,shareBase)
+    local a=obj{counts={},ranged=20}
+    function a:GetType() return unitType end
+    function a:GetAbility() return self end
+    function a:GetAbilityCount(k) return self.counts[k] or 0 end
+    function a:GetRangedCombat() return self.ranged end
+    function a:ChangeAbilityCount(k,n)
+      assert(n==1 and not self.counts[k])
+      self.counts[k]=n
+      if shareBase and (k=='ABILITY_KS_THIEF_SKIRMISHER' or k=='ABILITY_KS_THIEF_RANGER' or k=='ABILITY_KS_THIEF_SPEC_OPS') then
+        self.ranged=self.ranged+1
+      end
+    end
+    return a
+  end
+  local scout=thief('UNIT_AXEL_THIEF',false)
+  local function has(u,key) return u.counts['ABILITY_KS_THIEF_'..key] end
+  units[1]=scout
+  callbacks.UnitAddedToMap(0,0)
+  assert(not next(scout.counts))
+  unlocked.TECH_MACHINERY=true
+  callbacks.ResearchCompleted(0)
+  assert(has(scout,'SKIRMISHER') and has(scout,'SKIRMISHER_ATTACK') and not has(scout,'RANGER'))
+  local mid=thief('UNIT_AXEL_THIEF_SKIRMISHER',true)
+  units[2]=mid
+  unlocked.TECH_RIFLING=true
+  callbacks.ResearchCompleted(0)
+  assert(has(mid,'RANGER_REMAINDER') and not has(mid,'SKIRMISHER') and not has(mid,'PARADROP'))
+  unlocked.TECH_PLASTICS=true
+  callbacks.ResearchCompleted(0)
+  local late=thief('UNIT_AXEL_THIEF_SPEC_OPS',false)
+  units[3]=late
+  callbacks.UnitAddedToMap(0,2)
+  assert(has(late,'PARADROP') and not has(late,'RANGE') and not has(late,'SPEC_OPS'))
+  local veteran=thief('UNIT_AXEL_THIEF',false)
+  units[4]=veteran
+  callbacks.PlayerTurnActivated(0)
+  callbacks.ResearchCompleted(0)
+  for _,u in ipairs({scout,mid,veteran}) do
+    assert(has(u,'RANGE') and has(u,'PARADROP') and has(u,'SPEC_OPS'))
+  end
+  assert(has(veteran,'SKIRMISHER') and has(veteran,'RANGER') and units[1]==scout)
+  units[1],units[2],units[3],units[4]=nil,nil,nil,nil
+  unlocked.TECH_MACHINERY,unlocked.TECH_RIFLING,unlocked.TECH_PLASTICS=nil,nil,nil
+  role=oldRole
+end
 state.BUILDING_EXPLOSION_CIRCLE=true
 GameInfo.Buildings[3]={BuildingType='BUILDING_EXPLOSION_CIRCLE'}
 callbacks.CityProductionCompleted(0,0,1,3,false)

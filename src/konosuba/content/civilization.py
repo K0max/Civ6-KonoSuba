@@ -1,3 +1,5 @@
+import itertools
+
 from .builder import (
     base,
     civ,
@@ -50,10 +52,10 @@ def register():
         "Wonderful World",
         "所有城市建造和修复建筑时 +100% [ICON_Production] 生产力，另获 +3 [ICON_Amenities] 宜居度。可任命 6 位专属总督。"
         "[NEWLINE]冒险者公会替代军营，酒馆替代娱乐中心。"
-        "[NEWLINE]盗贼替代侦察兵。所有文明均以三阶红魔族法师分别替代弩手、野战加农炮和机关枪队。",
+        "[NEWLINE]盗贼替代侦察兵、散兵、游骑兵和特种部队，随科技自动成长。所有文明均以三阶红魔族法师分别替代弩手、野战加农炮和机关枪队。",
         "All cities gain +100% [ICON_Production] Production toward constructing and repairing buildings and +3 [ICON_Amenities] Amenities. Unlocks 6 unique Governors."
         "[NEWLINE]The Adventurers Guild replaces the Encampment. The Tavern replaces the Entertainment Complex."
-        "[NEWLINE]The Thief replaces the Scout. Three tiers of Crimson Mages replace the Crossbowman, Field Cannon and Machine Gun for all civilizations.",
+        "[NEWLINE]Thieves replace the entire recon line and scale with technology. Three tiers of Crimson Mages replace the Crossbowman, Field Cannon and Machine Gun for all civilizations.",
     )
     row("CivilizationTraits", CivilizationType=civ, TraitType=base)
     mod(base, "PLAYER_CITIES_ADJUST_POLICY_AMENITY", 3)
@@ -274,29 +276,107 @@ def register():
     register_units()
 
 
-def register_units():
-    thief = "UNIT_AXEL_THIEF"
-    kind(thief, "UNIT")
-    icon(thief, "UNITS", 19)
-    icon(thief + "_PORTRAIT", "UNIT_PORTRAITS", 17)
-    entry(
-        thief,
-        "盗贼",
-        "Thief",
-        "阿克塞尔远古时代共享特色侦察单位，替代侦察兵。拥有 5 点 [ICON_Movement] 移动力、3 格视野与 14 点 [ICON_Strength] 近战防御、20 点 [ICON_Ranged] 远程战斗力与 1 格射程（0 维护费）；自带隐身潜伏特性，无视树林与丘陵移动惩罚，掠夺仅消耗 1 点 [ICON_Movement] 移动力。攻击敌方单位时有 40% 概率顺手偷窃 20 [ICON_Gold] 金币，踩踏部落村庄额外获得 +25 [ICON_Gold] 金币（可与和真能力叠加）。",
-        "Axel's unique Ancient era recon unit that replaces the Scout. 5 [ICON_Movement] Movement, 3 Sight, 14 [ICON_Strength] Melee Strength, 20 [ICON_Ranged] Ranged Strength, 1 Range, 0 maintenance. Gains Stealth, ignores Woods and Hills penalties, and spends 1 Movement to pillage. 40% chance on attack to steal 20 [ICON_Gold] Gold, and +25 extra [ICON_Gold] Gold from Tribal Villages.",
-    )
-    thief_trait = item_trait(thief, base)
-    # Use Skirmisher combat behavior while retaining the Scout's availability and upgrade.
-    sql(f"""INSERT INTO Units (UnitType,Name,Description,TraitType,Cost,BaseMoves,BaseSightRange,
-        Combat,RangedCombat,Maintenance,CanTrain,PurchaseYield,Range,Domain,FormationClass,
-        PromotionClass,ZoneOfControl,AdvisorType)
-        SELECT '{thief}','LOC_{thief}_NAME','LOC_{thief}_DESCRIPTION','{thief_trait}',30,5,3,
-        14,20,0,1,PurchaseYield,1,Domain,FormationClass,PromotionClass,0,AdvisorType
-        FROM Units WHERE UnitType='UNIT_SCOUT'""")
-    row("TypeTags", Type=thief, Tag="CLASS_MOBILE_RANGED")
-    row("UnitAiInfos", UnitType=thief, AiType="UNITTYPE_RANGED")
+# One recruitment template per stock unit (UnitReplaces has a single-column primary key).
+# Earlier units stay on the map. Their strength bonuses are the differences between rows.
+THIEVES = (
+    ("UNIT_AXEL_THIEF", "UNIT_SCOUT", None, 14, 20, 1),
+    ("UNIT_AXEL_THIEF_SKIRMISHER", "UNIT_SKIRMISHER", "TECH_MACHINERY", 20, 30, 1),
+    ("UNIT_AXEL_THIEF_RANGER", "UNIT_RANGER", "TECH_RIFLING", 45, 60, 1),
+    ("UNIT_AXEL_THIEF_SPEC_OPS", "UNIT_SPEC_OPS", "TECH_PLASTICS", 60, 65, 2),
+)
 
+
+def register_thieves():
+    thief = "UNIT_AXEL_THIEF"
+    thief_trait = item_trait(thief, base)
+    thief_class = "PROMOTION_CLASS_AXEL_THIEF"
+    kind(thief_class, "PROMOTION_CLASS")
+    row(
+        "UnitPromotionClasses",
+        PromotionClassType=thief_class,
+        Name=loc(thief_class, "盗贼", "Thief"),
+    )
+    row("Tags", Tag="CLASS_KS_THIEF", Vocabulary="ABILITY_CLASS")
+    row("TypeTags", Type="ABILITY_KS_THIEF", Tag="CLASS_KS_THIEF")
+    for i, (unit, src, tech, combat, ranged, distance) in enumerate(THIEVES):
+        kind(unit, "UNIT")
+        icon(unit, "UNITS", 19)
+        icon(unit + "_PORTRAIT", "UNIT_PORTRAITS", 17)
+        entry(
+            unit,
+            "盗贼",
+            "Thief",
+            "阿克塞尔特色侦察单位，替代侦察兵、散兵、游骑兵和特种部队。拥有 5 点 [ICON_Movement] 移动力和 3 格视野。研究机械、膛线和塑料后，已有盗贼自动成长，远程战斗力从 20 依次升至 30、60、65。塑料还解锁空降，射程从 1 增至 2。[NEWLINE]隐身，无视树林和丘陵移动惩罚，掠夺只需 1 点移动力。攻击敌方单位时有 40% 概率偷取 20 [ICON_Gold] 金币，访问部落村庄额外获得 25 [ICON_Gold] 金币。",
+            "Axel recon unit replacing the Scout, Skirmisher, Ranger and Spec Ops. 5 Movement and 3 Sight. Machinery, Rifling and Plastics automatically raise Ranged Strength from 20 to 30, 60 and 65 respectively. Plastics grants Paradrop and increases Range from 1 to 2.[NEWLINE]Stealth. Ignores Woods and Hills penalties. Pillaging costs 1 Movement. Attacks have a 40% chance to steal 20 [ICON_Gold] Gold. +25 [ICON_Gold] Gold from Tribal Villages.",
+        )
+        next_tech = THIEVES[i + 1][2] if i + 1 < len(THIEVES) else None
+        obsolete = f"'{next_tech}'" if next_tech else "NULL"
+        sql(f"""INSERT INTO Units (UnitType,Name,Description,TraitType,Cost,BaseMoves,BaseSightRange,
+            Combat,RangedCombat,Maintenance,CanTrain,PurchaseYield,Range,Domain,FormationClass,
+            PromotionClass,ZoneOfControl,AdvisorType,PrereqTech,MandatoryObsoleteTech)
+            SELECT '{unit}','LOC_{unit}_NAME','LOC_{unit}_DESCRIPTION','{thief_trait}',Cost,5,3,
+            {combat},{ranged},Maintenance,1,PurchaseYield,{distance},Domain,FormationClass,
+            '{thief_class}',0,AdvisorType,PrereqTech,{obsolete}
+            FROM Units WHERE UnitType='{src}'""")
+        sql(f"""INSERT INTO UnitReplaces (CivUniqueUnitType,ReplacesUnitType)
+            SELECT '{unit}','{src}' FROM Units WHERE UnitType='{unit}'""")
+        for tag in ("CLASS_RECON", "CLASS_REVEAL_STEALTH", "CLASS_MOBILE_RANGED", "CLASS_KS_THIEF"):
+            row("TypeTags", Type=unit, Tag=tag)
+        for ai in ("UNITAI_EXPLORE", "UNITTYPE_LAND_COMBAT", "UNITTYPE_RANGED"):
+            sql(
+                f"INSERT INTO UnitAiInfos (UnitType,AiType) SELECT '{unit}','{ai}' FROM Units WHERE UnitType='{unit}'"
+            )
+
+    def ability(key, modifier):
+        name = "ABILITY_KS_THIEF_" + key
+        kind(name, "ABILITY")
+        row(
+            "UnitAbilities",
+            UnitAbilityType=name,
+            Name="LOC_UNIT_AXEL_THIEF_NAME",
+            Description="LOC_UNIT_AXEL_THIEF_DESCRIPTION",
+            Inactive=1,
+        )
+        row("TypeTags", Type=name, Tag="CLASS_KS_THIEF")
+        row("UnitAbilityModifiers", UnitAbilityType=name, ModifierId=modifier)
+
+    def effect(key, typ, amount, condition=None):
+        mid = "KS_THIEF_" + key
+        row(
+            "Modifiers",
+            ModifierId=mid,
+            ModifierType="MODIFIER_UNIT_ADJUST_" + typ,
+            SubjectRequirementSetId=condition,
+        )
+        row("ModifierArguments", ModifierId=mid, Name="Amount", Value=amount)
+        if condition:
+            row(
+                "ModifierStrings",
+                ModifierId=mid,
+                Context="Preview",
+                Text=loc(
+                    mid + "_PREVIEW",
+                    f"{amount:+} 盗贼科技成长",
+                    f"{amount:+} Thief technology bonus",
+                ),
+            )
+        ability(key, mid)
+
+    attack = group("THIEF_ATTACK", req("THIEF_ATTACK", "PLAYER_IS_ATTACKING"))
+    for old, new in itertools.pairwise(THIEVES):
+        key = new[1].removeprefix("UNIT_")
+        defense = new[3] - old[3]
+        ranged = new[4] - old[4]
+        effect(key, "BASE_COMBAT_STRENGTH", defense)
+        effect(key + "_ATTACK", "COMBAT_STRENGTH", ranged, attack)
+        effect(key + "_REMAINDER", "COMBAT_STRENGTH", ranged - defense, attack)
+    effect("RANGE", "ATTACK_RANGE", 1)
+    ability("PARADROP", "SPEC_OPS_PARADROP_ABILITY")
+
+
+def register_units():
+    register_thieves()
+    thief_class = "PROMOTION_CLASS_AXEL_THIEF"
     # Keep the original unit ID for the final tier and share one trait across the line.
     mage_trait = item_trait("UNIT_CRIMSON_MAGE", base)
     sql(f"""INSERT OR IGNORE INTO CivilizationTraits (CivilizationType,TraitType)
@@ -359,9 +439,7 @@ def register_units():
             PromotionClass,PrereqTech,StrategicResource,ZoneOfControl,AdvisorType
             FROM Units WHERE UnitType='{src}'""")
 
-    replacements = {thief: "UNIT_SCOUT"}
-    replacements.update({unit: original for unit, original, *_ in mages})
-    for t, src in replacements.items():
+    for t, src, *_ in mages:
         for table, field, col in [
             ("TypeTags", "Type", "Tag"),
             ("UnitAiInfos", "UnitType", "AiType"),
@@ -374,15 +452,6 @@ def register_units():
         sql(
             f"INSERT INTO UnitUpgrades (Unit,UpgradeUnit) SELECT '{t}',UpgradeUnit FROM UnitUpgrades WHERE Unit='{src}'"
         )
-    # Dedicated promotion class for Thief so promotions never overlap with innate abilities.
-    thief_class = "PROMOTION_CLASS_AXEL_THIEF"
-    kind(thief_class, "PROMOTION_CLASS")
-    row(
-        "UnitPromotionClasses",
-        PromotionClassType=thief_class,
-        Name=loc(thief_class, "盗贼", "Thief"),
-    )
-    sql(f"UPDATE Units SET PromotionClass='{thief_class}' WHERE UnitType='UNIT_AXEL_THIEF'")
     thief_promos = [
         (
             "PROMOTION_KS_THIEF_EAGLE_EYE",
@@ -481,9 +550,6 @@ def register_units():
         ("PROMOTION_KS_THIEF_BACKSTAB", "PROMOTION_KS_THIEF_MASTER"),
     ]:
         row("UnitPromotionPrereqs", UnitPromotion=dst_p, PrereqUnitPromotion=src_p)
-    row("Tags", Tag="CLASS_KS_THIEF", Vocabulary="ABILITY_CLASS")
-    for target in (thief, "ABILITY_KS_THIEF"):
-        row("TypeTags", Type=target, Tag="CLASS_KS_THIEF")
     mage_req = req("MAGE_UNIT", "UNIT_TAG_MATCHES", Tag="CLASS_KS_CRIMSON_MAGE")
     entry(
         "ABILITY_KS_MAGE",
@@ -530,7 +596,7 @@ def register_units():
                 ab,
                 mage_req
                 if ab == "ABILITY_KS_MAGE"
-                else req(ab, "UNIT_TYPE_MATCHES", UnitType=unit_t),
+                else req(ab, "UNIT_TAG_MATCHES", Tag="CLASS_KS_THIEF"),
             ),
             AbilityType=ab,
         )

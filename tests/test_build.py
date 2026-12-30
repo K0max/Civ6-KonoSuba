@@ -74,7 +74,7 @@ class BuildTest(unittest.TestCase):
     def test_moment_illustrations(self):
         sql = (self.src / "KS_Moments.sql").read_text("utf8")
         governors = (self.src / "KS_Governors.sql").read_text("utf8")
-        self.assertEqual(sql.count("INSERT INTO MomentIllustrations"), 12)
+        self.assertEqual(sql.count("INSERT INTO MomentIllustrations"), 15)
         self.assertEqual(governors.count("INSERT INTO MomentIllustrations"), 6)
         from konosuba.content import texts
 
@@ -105,7 +105,7 @@ class BuildTest(unittest.TestCase):
         validate(clean)
         self.assertIn("KS_Icons.xml", files)
         self.assertEqual(
-            (clean / "KS_Moments.sql").read_text("utf8").count("FROM MomentIllustrations"), 12
+            (clean / "KS_Moments.sql").read_text("utf8").count("FROM MomentIllustrations"), 15
         )
         self.assertEqual(
             (clean / "KS_Governors.sql").read_text("utf8").count("FROM MomentIllustrations"), 6

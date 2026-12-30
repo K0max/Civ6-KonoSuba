@@ -46,6 +46,68 @@ def load_moments(db, xp):
                 )
 
 
+def load_recon(db, xp):
+    """Fill gaps in the base-game validation snapshot from installed expansion data."""
+    for expansion, unit in (("Expansion1", "UNIT_SPEC_OPS"), ("Expansion2", "UNIT_SKIRMISHER")):
+        if db.execute("SELECT 1 FROM Units WHERE UnitType=?", (unit,)).fetchone():
+            continue
+        data = ET.parse(xp / (expansion + "_Units.xml")).find(f".//Units/Row[@UnitType='{unit}']")
+        db.execute("INSERT OR IGNORE INTO Types (Type,Kind) VALUES (?,'KIND_UNIT')", (unit,))
+        db.execute(
+            f"INSERT INTO Units ({','.join(data.attrib)}) VALUES ({','.join('?' * len(data.attrib))})",
+            [0 if value == "false" else value for value in data.attrib.values()],
+        )
+    if not db.execute(
+        "SELECT 1 FROM Modifiers WHERE ModifierId='SPEC_OPS_PARADROP_ABILITY'"
+    ).fetchone():
+        data = ET.parse(xp / "Expansion1_UnitAbilities.xml")
+        for table in ("Modifiers", "ModifierArguments"):
+            node = data.find(f".//{table}/Row[ModifierId='SPEC_OPS_PARADROP_ABILITY']")
+            db.execute(
+                f"INSERT INTO {table} ({','.join(child.tag for child in node)}) VALUES ({','.join('?' * len(node))})",
+                [1 if child.text == "true" else child.text for child in node],
+            )
+
+
+def check_thieves(db):
+    rows = db.execute("""
+        SELECT r.ReplacesUnitType,u.PrereqTech,u.MandatoryObsoleteTech,u.Combat,u.RangedCombat,u.Range
+        FROM Units u JOIN UnitReplaces r ON r.CivUniqueUnitType=u.UnitType
+        JOIN Units original ON original.UnitType=r.ReplacesUnitType
+        JOIN UnitAiInfos ai ON ai.UnitType=u.UnitType AND ai.AiType='UNITTYPE_RANGED'
+        JOIN TypeTags t ON t.Type=u.UnitType AND t.Tag='CLASS_KS_THIEF'
+        LEFT JOIN UnitUpgrades g ON g.Unit=u.UnitType
+        WHERE g.Unit IS NULL AND u.PromotionClass='PROMOTION_CLASS_AXEL_THIEF'
+        AND u.BaseMoves=5 AND u.BaseSightRange=3 AND u.CanTrain=1
+        AND u.Cost=original.Cost AND u.Maintenance=original.Maintenance
+        AND u.TraitType='TRAIT_KS_UNIT_AXEL_THIEF' ORDER BY u.Combat
+    """).fetchall()
+    if rows != [
+        ("UNIT_SCOUT", None, "TECH_MACHINERY", 14, 20, 1),
+        ("UNIT_SKIRMISHER", "TECH_MACHINERY", "TECH_RIFLING", 20, 30, 1),
+        ("UNIT_RANGER", "TECH_RIFLING", "TECH_PLASTICS", 45, 60, 1),
+        ("UNIT_SPEC_OPS", "TECH_PLASTICS", None, 60, 65, 2),
+    ]:
+        raise ValueError(f"Unexpected Thief replacements: {rows}")
+    effects = dict(
+        db.execute("""
+        SELECT a.UnitAbilityType, CAST(v.Value AS INTEGER) FROM UnitAbilities a
+        JOIN UnitAbilityModifiers USING(UnitAbilityType) JOIN ModifierArguments v USING(ModifierId)
+        JOIN TypeTags t ON t.Type=a.UnitAbilityType AND t.Tag='CLASS_KS_THIEF'
+        WHERE a.Inactive=1 AND v.Name IN ('Amount','CanDrop')
+    """)
+    )
+    expected = {"RANGE": 1, "PARADROP": 1}
+    for prev, cur in itertools.pairwise(rows):
+        key = cur[0].removeprefix("UNIT_")
+        expected[key] = cur[3] - prev[3]
+        expected[key + "_ATTACK"] = cur[4] - prev[4]
+        expected[key + "_REMAINDER"] = expected[key + "_ATTACK"] - expected[key]
+    if any(effects.get("ABILITY_KS_THIEF_" + k) != v for k, v in expected.items()):
+        raise ValueError(f"Unexpected Thief abilities: {effects}")
+    print("Thief recruitment, growth and paradrop OK")
+
+
 def check_chomusuke(db):
     """Check permanent stats against the game's own modifier definitions."""
     base = db.execute(
@@ -270,6 +332,7 @@ def check(src=None):
                 )
         if name == "Gameplay" and src is not None:
             load_moments(db, xp)
+            load_recon(db, xp)
         before = set(db.execute("pragma foreign_key_check"))
         if src is None:
             for part, lines in scripts.items():
@@ -338,19 +401,7 @@ def check(src=None):
                     ),
                 ]:
                     raise ValueError(f"Unexpected Crimson Mage tiers: {mages}")
-                thief = db.execute("""
-                    SELECT BaseMoves, Combat, RangedCombat, Range, UpgradeUnit FROM Units u
-                    JOIN UnitUpgrades g ON g.Unit=u.UnitType
-                    JOIN UnitAiInfos ai USING(UnitType)
-                    WHERE u.UnitType='UNIT_AXEL_THIEF' AND ai.AiType='UNITTYPE_RANGED'
-                    AND u.PrereqTech IS NULL AND u.PromotionClass='PROMOTION_CLASS_AXEL_THIEF'
-                """).fetchone()
-                # The base game upgrades Scouts straight to Rangers. Gathering Storm inserts Skirmishers.
-                scout_upgrade = db.execute(
-                    "SELECT UpgradeUnit FROM UnitUpgrades WHERE Unit='UNIT_SCOUT'"
-                ).fetchone()
-                if not scout_upgrade or thief != (5, 14, 20, 1, scout_upgrade[0]):
-                    raise ValueError(f"Unexpected Thief stats or upgrade: {thief}")
+                check_thieves(db)
                 missing = db.execute("""
                     SELECT CivilizationType FROM Civilizations
                     WHERE StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'

@@ -9,6 +9,9 @@ fallbacks = {
     "BUILDING_KAZUMA_MANSION": "BUILDING_QUEENS_BIBLIOTHEQUE",
     "IMPROVEMENT_SUCCUBUS_CAFE": "IMPROVEMENT_CHATEAU",
     "UNIT_AXEL_THIEF": "UNIT_INCA_WARAKAQ",
+    "UNIT_AXEL_THIEF_SKIRMISHER": "UNIT_INCA_WARAKAQ",
+    "UNIT_AXEL_THIEF_RANGER": "UNIT_INCA_WARAKAQ",
+    "UNIT_AXEL_THIEF_SPEC_OPS": "UNIT_INCA_WARAKAQ",
     "UNIT_CRIMSON_MAGE_I": "UNIT_CHINESE_CROUCHING_TIGER",
     "UNIT_CRIMSON_MAGE_II": "UNIT_CHINESE_CROUCHING_TIGER",
     "UNIT_CRIMSON_MAGE": "UNIT_CHINESE_CROUCHING_TIGER",
@@ -29,6 +32,8 @@ def artwork(source, targets):
     images = {}
     for key in targets:
         kind, name = key.split("_", 1)
+        if key.startswith("UNIT_AXEL_THIEF_"):
+            name = "AXEL_THIEF"
         if key in ("UNIT_CRIMSON_MAGE_I", "UNIT_CRIMSON_MAGE_II"):
             name = "CRIMSON_MAGE"
         if kind in ("GOVERNOR", "UNIT"):

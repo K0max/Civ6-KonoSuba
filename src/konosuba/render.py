@@ -140,7 +140,10 @@ def render(out: Path, *, include_media=True, custom_governors=True):
         if phase == "InGame":
             action(
                 "ImportFiles",
-                ["KS_" + k + ".lua" for k in ["Rules", "Aqua", "Blast", "Council", "Battles"]]
+                [
+                    "KS_" + k + ".lua"
+                    for k in ["Rules", "Thief", "Aqua", "Blast", "Council", "Battles"]
+                ]
                 + ["KS_Target.lua", "KS_Explosion.lua"]
                 + (["KS_Diplomacy.lua"] if media else [])
                 + [n for n in runtime if "KS_Setup_" not in n],

@@ -313,10 +313,9 @@ F.on(Events.GoodyHutReward,'village',function(id,x,y)
     F.give(p,'GOLD',50)
     F.float(Locale.Lookup('LOC_KS_GOODY_GOLD'),x,y)
   end
-  local thief=GameInfo.Units.UNIT_AXEL_THIEF and GameInfo.Units.UNIT_AXEL_THIEF.Index
-  if thief and x and y then
+  if x and y then
     for _,u in p:GetUnits():Members() do
-      if u:GetType()==thief and Map.GetPlotDistance(u:GetX(),u:GetY(),x,y)<=1 then
+      if F.isThief(u) and Map.GetPlotDistance(u:GetX(),u:GetY(),x,y)<=1 then
         F.give(p,'GOLD',25)
         F.float(Locale.Lookup('LOC_KS_THIEF_GOODY'),x,y)
         break
