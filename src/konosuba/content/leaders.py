@@ -444,13 +444,19 @@ def register():
             EffectType="EFFECT_ADJUST_ALL_" + family + "_PURCHASE_COST",
         )
         mod(trade, typ, 20, **({"IncludeCivilian": 1} if family == "UNITS" else {}))
+    # Keep the prophet unit's founding action, without entering the recruitable pool.
+    kind("GREAT_PERSON_CLASS_KS_CECILY", "GREAT_PERSON_CLASS")
+    sql("""INSERT INTO GreatPersonClasses
+        (GreatPersonClassType,Name,UnitType,DistrictType,MaxPlayerInstances,IconString,ActionIcon,AvailableInTimeline)
+        SELECT 'GREAT_PERSON_CLASS_KS_CECILY',Name,UnitType,DistrictType,1,IconString,ActionIcon,0
+        FROM GreatPersonClasses WHERE GreatPersonClassType='GREAT_PERSON_CLASS_PROPHET'""")
     kind("GREAT_PERSON_INDIVIDUAL_CECILY", "GREAT_PERSON_INDIVIDUAL")
     row(
         "GreatPersonIndividuals",
         GreatPersonIndividualType="GREAT_PERSON_INDIVIDUAL_CECILY",
         Name=loc("GREAT_PERSON_INDIVIDUAL_CECILY_NAME", "赛西莉", "Cecily"),
-        GreatPersonClassType="GREAT_PERSON_CLASS_PROPHET",
-        EraType="ERA_INFORMATION",
+        GreatPersonClassType="GREAT_PERSON_CLASS_KS_CECILY",
+        EraType="ERA_ANCIENT",
         Gender="F",
         ActionCharges=0,
     )

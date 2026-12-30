@@ -75,6 +75,20 @@ function F.shield(p)
     if F.district(c,'GOVERNMENT') or F.district(c,'ENCAMPMENT') or F.district(c,'ADVENTURERS_GUILD') then F.give(p,'FAVOR',2) end
   end
 end
+-- The Mage is available outside Axel. Only Megumin gets the mana roll.
+F.on(GameEvents.OnCombatOccurred,'mage_kill',function(a,aid,d,did)
+  if a<0 or d<0 or a==d or aid<0 or did<0 then return end
+  local owner,enemy=Players[a],Players[d]
+  if not owner or not enemy then return end
+  local mage=owner:GetUnits():FindID(aid)
+  if not mage or mage:GetType()~=GameInfo.Units.UNIT_CRIMSON_MAGE.Index then return end
+  local victim=enemy:GetUnits():FindID(did)
+  if not victim or not (victim:IsDead() or victim:IsDelayedDeath()) then return end
+  F.give(owner,'CULTURE',15)
+  if F.role(a)=='MEGUMIN' and not enemy:IsBarbarian() and Game.GetRandNum(100,'KonoSuba mage cd')<20 then
+    F.dec(owner,'MEGUMIN_EXPLOSION_CD'); F.mana(owner)
+  end
+end)
 F.on(Events.Combat,'combat',function(result)
   local k=CombatResultParameters
   local a,d=result[k.ATTACKER],result[k.DEFENDER]
@@ -99,20 +113,12 @@ F.on(Events.Combat,'combat',function(result)
     local u=owner and owner:GetUnits():FindID(attacker.id)
     local pos=result[k.LOCATION]
     local thief=GameInfo.Units.UNIT_AXEL_THIEF and GameInfo.Units.UNIT_AXEL_THIEF.Index
-    local mage=GameInfo.Units.UNIT_CRIMSON_MAGE and GameInfo.Units.UNIT_CRIMSON_MAGE.Index
     if u and thief and u:GetType()==thief and Game.GetRandNum(100,'KonoSuba thief steal')<40 then
       F.give(owner,'GOLD',20)
       if pos then F.float(Locale.Lookup('LOC_KS_STEAL_GOLD'),pos.x,pos.y) end
     elseif u and u:GetAbility() and u:GetAbility():GetAbilityCount('ABILITY_KS_IRIS_PILLAGE')>0 and Game.GetRandNum(100,'KonoSuba iris steal')<20 then
       F.give(owner,'GOLD',15)
       if pos then F.float(Locale.Lookup('LOC_KS_STEAL_GOLD'),pos.x,pos.y) end
-    end
-    local killed=defender.type==ComponentType.UNIT and d[k.FINAL_DAMAGE_TO]>=d[k.MAX_HIT_POINTS]
-    if u and mage and u:GetType()==mage and killed then
-      F.give(owner,'CULTURE',15)
-      if F.role(attacker.player)=='MEGUMIN' and p and not p:IsBarbarian() and Game.GetRandNum(100,'KonoSuba mage cd')<20 then
-        F.dec(owner,'MEGUMIN_EXPLOSION_CD'); F.mana(owner)
-      end
     end
   end
   if F.role(attacker.player) and p and p:IsBarbarian() and defender.type==ComponentType.UNIT and d[k.FINAL_DAMAGE_TO]>=d[k.MAX_HIT_POINTS] then

@@ -17,24 +17,21 @@ local function grantCecily(p)
   if p:GetProperty('KS_CECILY_GRANTED') then return end
   local cap=p:GetCities():GetCapitalCity()
   if not cap then return end
-  local ok=false
-  if Game.GetGreatPeople and GameInfo.GreatPersonIndividuals and GameInfo.GreatPersonIndividuals.GREAT_PERSON_INDIVIDUAL_CECILY then
-    local gp=Game.GetGreatPeople()
-    local ind=GameInfo.GreatPersonIndividuals.GREAT_PERSON_INDIVIDUAL_CECILY.Index
-    local cls=GameInfo.GreatPersonClasses.GREAT_PERSON_CLASS_PROPHET.Index
-    local era=GameInfo.Eras and GameInfo.Eras.ERA_ANCIENT and GameInfo.Eras.ERA_ANCIENT.Index or 0
-    if gp and gp.CreatePerson then
-      ok=pcall(function() gp:CreatePerson(p:GetID(),ind,cls,era,cap:GetX(),cap:GetY()) end)
-    end
-  end
-  if not ok then F.spawn(p,'UNIT_GREAT_PROPHET') end
-  p:SetProperty('KS_CECILY_GRANTED',true)
+  local gp=Game.GetGreatPeople()
+  local ind=GameInfo.GreatPersonIndividuals.GREAT_PERSON_INDIVIDUAL_CECILY
+  if not gp or not ind then return end
+  -- Same four arguments as the stock map tuner's great person placement.
+  local created=gp:CreatePerson(p:GetID(),ind.Index,cap:GetX(),cap:GetY())
+  if created~=false then p:SetProperty('KS_CECILY_GRANTED',true) end
 end
+F.on(Events.CityInitialized,'cecily_start',function(id)
+  if F.role(id)=='AQUA' then grantCecily(Players[id]) end
+end)
 function F.tide(p)
   local turn=Game.GetCurrentGameTurn and Game.GetCurrentGameTurn() or -1
   if turn>=0 and p:GetProperty('KS_TIDE_TURN')==turn then return end
   if turn>=0 then p:SetProperty('KS_TIDE_TURN',turn) end
-  grantCecily(p)
+  if F.role(p:GetID())=='AQUA' then F.safe('cecily',grantCecily,p) end
   local cost=0
   for _,u in p:GetUnits():Members() do
     if F.military(u) and GameInfo.Units[u:GetType()].Domain~='DOMAIN_AIR' then cost=cost+1 end

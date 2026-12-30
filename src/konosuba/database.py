@@ -303,16 +303,43 @@ def check(src=None):
                 if len(defense) != 2 or len(set(defense.values())) != 1:
                     raise ValueError(f"Guild and Encampment defense differ: {defense}")
                 mage = db.execute("""
-                    SELECT u.PrereqTech, r.ReplacesUnitType, u.PromotionClass
+                    SELECT u.PrereqTech, r.ReplacesUnitType, u.PromotionClass, u.BaseMoves, u.Range, u.CanTrain
                     FROM Units u
                     JOIN UnitReplaces r ON r.CivUniqueUnitType = u.UnitType
                     JOIN UnitUpgrades g ON g.UpgradeUnit = r.ReplacesUnitType
                     WHERE u.UnitType = 'UNIT_CRIMSON_MAGE' AND g.Unit = 'UNIT_FIELD_CANNON'
                 """).fetchall()
                 if mage != [
-                    ("TECH_ADVANCED_BALLISTICS", "UNIT_MACHINE_GUN", "PROMOTION_CLASS_RANGED")
+                    (
+                        "TECH_ADVANCED_BALLISTICS",
+                        "UNIT_MACHINE_GUN",
+                        "PROMOTION_CLASS_RANGED",
+                        3,
+                        3,
+                        1,
+                    )
                 ]:
                     raise ValueError(f"Unexpected Crimson Mage unlock or upgrade path: {mage}")
+                missing = db.execute("""
+                    SELECT CivilizationType FROM Civilizations
+                    WHERE StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'
+                    EXCEPT SELECT CivilizationType FROM CivilizationTraits
+                    JOIN Units USING(TraitType) WHERE UnitType='UNIT_CRIMSON_MAGE'
+                """).fetchall()
+                effects = db.execute("""
+                    SELECT DISTINCT m.ModifierId FROM TraitModifiers t JOIN Units u USING(TraitType)
+                    JOIN Modifiers m USING(ModifierId) WHERE u.UnitType='UNIT_CRIMSON_MAGE'
+                """).fetchall()
+                if missing or len(effects) != 3:
+                    raise ValueError(f"Crimson Mage access: missing={missing}, effects={effects}")
+                cecily = db.execute("""
+                    SELECT GreatPersonClassType, UnitType, AvailableInTimeline, GenerateDuplicateIndividuals
+                    FROM GreatPersonIndividuals JOIN GreatPersonClasses USING(GreatPersonClassType)
+                    WHERE GreatPersonIndividualType='GREAT_PERSON_INDIVIDUAL_CECILY'
+                """).fetchone()
+                if cecily != ("GREAT_PERSON_CLASS_KS_CECILY", "UNIT_GREAT_PROPHET", 0, 0):
+                    raise ValueError(f"Unexpected Cecily recruitment settings: {cecily}")
+                print("Crimson Mage access and Cecily recruitment OK")
                 loading = dict(
                     db.execute("""SELECT cl.LeaderType, li.ForegroundImage FROM CivilizationLeaders cl
                 JOIN Leaders l USING(LeaderType) JOIN LoadingInfo li USING(LeaderType)

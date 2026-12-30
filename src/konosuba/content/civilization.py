@@ -47,10 +47,10 @@ def register():
         "Wonderful World",
         "所有城市建造和修复建筑时 +100% [ICON_Production] 生产力，另获 +3 [ICON_Amenities] 宜居度。可任命 6 位专属总督。"
         "[NEWLINE]冒险者公会替代军营，酒馆替代娱乐中心。"
-        "[NEWLINE]盗贼替代侦察兵，红魔族法师替代机关枪队。",
+        "[NEWLINE]盗贼替代侦察兵。所有文明均可以红魔族法师替代机关枪队。",
         "All cities gain +100% [ICON_Production] Production toward constructing and repairing buildings and +3 [ICON_Amenities] Amenities. Unlocks 6 unique Governors."
         "[NEWLINE]The Adventurers Guild replaces the Encampment. The Tavern replaces the Entertainment Complex."
-        "[NEWLINE]The Thief replaces the Scout. The Crimson Mage replaces the Machine Gun.",
+        "[NEWLINE]The Thief replaces the Scout. The Crimson Mage replaces the Machine Gun for all civilizations.",
     )
     row("CivilizationTraits", CivilizationType=civ, TraitType=base)
     mod(base, "PLAYER_CITIES_ADJUST_POLICY_AMENITY", 3)
@@ -268,7 +268,7 @@ def register():
             "AXIS_HQ_PRESSURE", req("AXIS_HQ_PRESSURE", "CITY_HAS_DISTRICT", DistrictType=temple)
         ),
     )
-    # Shared Axel unique units: Thief (replaces Scout) and Crimson Mage (replaces Machine Gun)
+    # Thief is exclusive to Axel. The Mage replaces the Machine Gun for all major civilizations.
     for t, src, cn, en, cost, moves, sight, strength, ranged, maint, idx, portrait, zh_d, en_d in [
         (
             "UNIT_AXEL_THIEF",
@@ -292,15 +292,15 @@ def register():
             "红魔族法师",
             "Crimson Mage",
             540,
-            2,
+            3,
             3,
             65,
             91,
             6,
             83,
             17,
-            "阿克塞尔原子能时代共享特色远程单位，替代机关枪队，由高级弹道学解锁。拥有 91 点 [ICON_Ranged] 远程战斗力、3 格视野与 65 点近战防御，无视树林与丘陵移动惩罚。主动攻击时 +5 [ICON_Strength] 战斗力，防御时 -5 [ICON_Strength] 战斗力；每次击杀敌方单位额外为帝国提供 +15 [ICON_Culture] 文化值（惠惠操控并击杀文明/城邦单位时有 20% 概率立即恢复爆裂魔力）。",
-            "Axel's unique Atomic Era ranged unit that replaces the Machine Gun. Unlocked by Advanced Ballistics. 91 [ICON_Ranged] Ranged Strength, 3 Sight, 65 Melee Strength, ignores Woods and Hills penalties. +5 [ICON_Strength] Combat Strength when attacking, -5 when defending. Defeating an enemy unit grants +15 [ICON_Culture] Culture (20% chance for Megumin to recharge Explosion Mana when killing a Civ/City-State unit).",
+            "所有文明共享的原子能时代远程单位，替代机关枪队，由高级弹道学解锁。移动力 3，射程 3 格。拥有 91 点 [ICON_Ranged] 远程战斗力、3 格视野与 65 点近战防御，无视树林与丘陵移动惩罚。主动攻击时 +5 [ICON_Strength] 战斗力，防御时 -5 [ICON_Strength] 战斗力；每次击杀敌方单位额外为帝国提供 +15 [ICON_Culture] 文化值（惠惠操控并击杀文明/城邦单位时有 20% 概率立即恢复爆裂魔力）。",
+            "Replaces the Machine Gun for all civilizations. Unlocked by Advanced Ballistics. 3 Movement, 3 Range. 91 [ICON_Ranged] Ranged Strength, 3 Sight, 65 Melee Strength, ignores Woods and Hills penalties. +5 [ICON_Strength] Combat Strength when attacking, -5 when defending. Defeating an enemy unit grants +15 [ICON_Culture] Culture (20% chance for Megumin to recharge Explosion Mana when killing a Civ/City-State unit).",
         ),
     ]:
         kind(t, "UNIT")
@@ -311,9 +311,16 @@ def register():
             portrait,
         )
         entry(t, cn, en, zh_d, en_d)
-        ucols = "Domain,FormationClass,PromotionClass,PrereqTech,StrategicResource,ZoneOfControl,AdvisorType,Range"
+        unit_trait = item_trait(t, base)
+        if t == "UNIT_CRIMSON_MAGE":
+            mage_trait = unit_trait
+            sql(f"""INSERT OR IGNORE INTO CivilizationTraits (CivilizationType,TraitType)
+                SELECT CivilizationType,'{mage_trait}' FROM Civilizations
+                WHERE StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'""")
+        ucols = "Domain,FormationClass,PromotionClass,PrereqTech,StrategicResource,ZoneOfControl,AdvisorType"
+        attack_range = "3" if t == "UNIT_CRIMSON_MAGE" else "Range"
         sql(
-            f"INSERT INTO Units (UnitType,Name,Description,TraitType,Cost,BaseMoves,BaseSightRange,Combat,RangedCombat,Maintenance,CanTrain,PurchaseYield,{ucols}) SELECT '{t}','LOC_{t}_NAME','LOC_{t}_DESCRIPTION','{item_trait(t, base)}',{cost},{moves},{sight},{strength},{ranged},{maint},1,PurchaseYield,{ucols} FROM Units WHERE UnitType='UNIT_{src}'"
+            f"INSERT INTO Units (UnitType,Name,Description,TraitType,Cost,BaseMoves,BaseSightRange,Combat,RangedCombat,Maintenance,CanTrain,PurchaseYield,Range,{ucols}) SELECT '{t}','LOC_{t}_NAME','LOC_{t}_DESCRIPTION','{unit_trait}',{cost},{moves},{sight},{strength},{ranged},{maint},1,PurchaseYield,{attack_range},{ucols} FROM Units WHERE UnitType='UNIT_{src}'"
         )
         for table, col in [("TypeTags", "Tag"), ("UnitAiInfos", "AiType")]:
             field = "Type" if table == "TypeTags" else "UnitType"
@@ -462,16 +469,19 @@ def register():
         for ref in refs:
             row("UnitAbilityModifiers", UnitAbilityType=ab, ModifierId=ref)
         mod(
-            base,
+            mage_trait if unit_t == "UNIT_CRIMSON_MAGE" else base,
             "PLAYER_UNITS_GRANT_ABILITY",
             condition=group(ab, req(ab, "UNIT_TYPE_MATCHES", UnitType=unit_t)),
             AbilityType=ab,
         )
+    row("Tags", Tag="CLASS_KS_CRIMSON_MAGE", Vocabulary="ABILITY_CLASS")
+    for tag_target in ("UNIT_CRIMSON_MAGE", "ABILITY_KS_MAGE"):
+        row("TypeTags", Type=tag_target, Tag="CLASS_KS_CRIMSON_MAGE")
     mage_req = req("MAGE_UNIT", "UNIT_TYPE_MATCHES", UnitType="UNIT_CRIMSON_MAGE")
     for inv, n in [(0, 5), (1, -5)]:
         k = "MAGE_ATK_" + str(inv)
         mod(
-            base,
+            mage_trait,
             "PLAYER_UNITS_ADJUST_COMBAT_STRENGTH",
             n,
             group(k, mage_req, req(k, "PLAYER_IS_ATTACKING", inv)),

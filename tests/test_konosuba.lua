@@ -89,8 +89,17 @@ KS.each(0,0,2,function(_,d) rings[d]=rings[d]+1 end)
 assert(rings[0]==1 and rings[1]==6 and rings[2]==12)
 assert(KS.damage(0)==100 and KS.damage(1)==80 and KS.damage(2)==50 and KS.damage(3)==30)
 assert(KS.range(p,c)==12 and KS.radius(c)==2)
+local grants=0
+GameInfo.GreatPersonIndividuals={GREAT_PERSON_INDIVIDUAL_CECILY={Index=17}}
+function Game.GetGreatPeople() return {CreatePerson=function(_,id,ind,x,y,...)
+  assert(id==0 and ind==17 and x==c:GetX() and y==c:GetY() and select('#',...)==0)
+  grants=grants+1
+end} end
+role='KAZUMA';callbacks.CityInitialized(0);assert(grants==0)
+role='AQUA';callbacks.CityInitialized(0);assert(grants==1)
 p.balance=-90
 KS.tide(p)
+assert(grants==1)
 assert(p.balance==0 and p.AQUA_DEBT_BALANCE==90 and state.BUILDING_KS_DEBT and p.KS_CECILY_GRANTED)
 p.balance=60; KS.tide(p); assert(p.balance==30 and p.AQUA_DEBT_BALANCE==60)
 GameInfo.Religions={RELIGION_AXIS_CHURCH={Index=1},RELIGION_ERIS_CHURCH={Index=7}}
@@ -161,11 +170,19 @@ duel(1,9,false,100)
 callbacks.UnitKilledInCombat(63,1,0,9)
 duel(2,0,false,99)
 assert(not p.CHOMUSUKE_KILLS)
-local foe={IsDead=function() return false end,IsDelayedDeath=function(self) return self.dying end}
+local foe={GetType=function() return 'UNIT_WARRIOR' end,IsDead=function() return false end,IsDelayedDeath=function(self) return self.dying end}
 Players[63].GetUnits=function() return list{[3]=foe,[4]=foe} end
 callbacks.OnCombatOccurred(0,0,63,2,-1,-1)
 assert(not p.CHOMUSUKE_KILLS)
 foe.dying=true
+do
+  local foreign=obj{GetUnits=function() return list{{GetType=function() return 'UNIT_CRIMSON_MAGE' end}} end,
+    GrantYield=p.GrantYield}
+  Players[5]=foreign
+  callbacks.OnCombatOccurred(5,0,63,2,-1,-1)
+  assert(foreign.YIELD_CULTURE==15 and not foreign.MEGUMIN_EXPLOSION_CD)
+  Players[5]=nil
+end
 callbacks.OnCombatOccurred(0,0,63,2,-1,-1)
 assert(p.CHOMUSUKE_KILLS==1)
 duel(2,0,false,100)

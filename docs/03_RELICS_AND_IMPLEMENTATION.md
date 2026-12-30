@@ -35,7 +35,7 @@
   - 联动：`GOVERNOR_CHRIS` 右 L1「垫子什么的才没有！」在主流宗教为厄里斯教时翻倍信仰与传教压力。
 
 ### 2.2 专属伟人：赛西莉 (`GREAT_PERSON_INDIVIDUAL_CECILY`)
-- **注册表**：`Types`、`GreatPersonIndividuals`（`GreatPersonClassType = GREAT_PERSON_CLASS_PROPHET` 或独立不入全局池的专属类，通过 Lua 在阿库娅开局第 1 回合直接生成于首都）。
+- **注册表**：`Types`、`GreatPersonIndividuals`、`GreatPersonClasses`。专属类别 `GREAT_PERSON_CLASS_KS_CECILY` 关闭公开招募（`AvailableInTimeline=0`），保留大预言家单位。仅阿库娅建立首都时赠送一次。
 - **立绘**：`assets/images/great_people/cecily.png`
 - **行为**：激活后直接创立 `RELIGION_AXIS_CHURCH`（阿克西斯教），无视原版大预言家剩余数量限制。
 
@@ -43,7 +43,7 @@
 
 ### 3.1 Player 级
 - `AQUA_DEBT_BALANCE` (`integer`)：阿库娅累计真实赤字（>= 0），国库为负时自动垫回 `0` 并计入此键；每回合正收入的 `50%` 优先抵扣。
-- `RESOURCE_KS_MANA` 注册在 `Resources` 和 `Resource_Consumption` 中。库存上限为 1，由游戏资源系统保存，不在地图上生成。
+- `RESOURCE_KS_MANA` 注册在 `Resources` 和 `Resource_Consumption` 中。由游戏资源系统保存，不在地图上生成。施法脚本按冷却状态将库存同步为 0 或 1。顶栏仅对爆裂魔力显示施法容量 1，不计入全局战略资源仓储加成。
 - `MEGUMIN_EXPLOSION_CD` (`integer`)：爆裂魔法剩余冷却回合数（`0` 时 `RESOURCE_KS_MANA = 1`）。
 - `MEGUMIN_HAS_FIRED` (`boolean`)：是否已首次发射爆裂魔法。
 - `CHOMUSUKE_SLEEP_TURNS` (`integer`)：豆之助假死回首都后虚弱休眠剩余回合数（`1~3` 阶 `3` 回合，`4` 阶 `2` 回合，期间移动力锁定为 `0`、每回合回血 `30`）。
