@@ -288,14 +288,24 @@ def register():
         "GOVERNOR_LUNA_5",
     }
     layout = [(0, 1, []), (1, 0, [0]), (2, 0, [1]), (1, 2, [0]), (2, 2, [3]), (3, 1, [2, 4])]
+    # Historic moments concatenate ShortTitle and Name in Chinese.
+    titles = {
+        "WIZ": ("魔道具店主", "Magic Item Shopkeeper"),
+        "VANIR": ("大恶魔", "Archdevil"),
+        "IRIS": ("王女", "Princess"),
+        "YUNYUN": ("红魔族法师", "Crimson Demon Mage"),
+        "CHRIS": ("盗贼", "Thief"),
+        "LUNA": ("公会接待员", "Guild Receptionist"),
+    }
     for key, zh, en, src, skills in governors:
         g = "GOVERNOR_" + key
         kind(g, "GOVERNOR")
         moments.fallbacks[g] = "GOVERNOR_" + src
         loc(g, zh, en)
+        short_title = loc(g + "_SHORT_TITLE", *titles[key])
         assign_cs = 1 if key == "LUNA" else 0
         sql(
-            f"INSERT INTO Governors (GovernorType,Name,Description,Title,ShortTitle,IdentityPressure,TransitionStrength,AssignCityState,Image,PortraitImage,PortraitImageSelected,TraitType) SELECT '{g}','LOC_{g}','LOC_{g}_0_DESCRIPTION','LOC_{g}_0_NAME','LOC_{g}',8,125,{assign_cs},Image,PortraitImage,PortraitImageSelected,'{base}' FROM Governors WHERE GovernorType='GOVERNOR_{src}'"
+            f"INSERT INTO Governors (GovernorType,Name,Description,Title,ShortTitle,IdentityPressure,TransitionStrength,AssignCityState,Image,PortraitImage,PortraitImageSelected,TraitType) SELECT '{g}','LOC_{g}','LOC_{g}_0_DESCRIPTION','LOC_{g}_0_NAME','{short_title}',8,125,{assign_cs},Image,PortraitImage,PortraitImageSelected,'{base}' FROM Governors WHERE GovernorType='GOVERNOR_{src}'"
         )
         for i, ((title, eng, vals), (level, col, parents)) in enumerate(zip(skills, layout)):
             t = g + "_" + str(i)

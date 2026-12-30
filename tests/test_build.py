@@ -37,6 +37,17 @@ class BuildTest(unittest.TestCase):
         governors = (self.src / "KS_Governors.sql").read_text("utf8")
         self.assertEqual(sql.count("INSERT INTO MomentIllustrations"), 10)
         self.assertEqual(governors.count("INSERT INTO MomentIllustrations"), 6)
+        from konosuba.content import texts
+
+        for code in ("IRIS", "WIZ", "VANIR", "YUNYUN", "CHRIS", "LUNA"):
+            name = f"LOC_GOVERNOR_{code}"
+            title = name + "_SHORT_TITLE"
+            self.assertIn(f"'{name}_0_NAME','{title}'", governors)
+            for short, full in zip(texts[title], texts[name], strict=True):
+                self.assertNotIn(full, short)
+        self.assertEqual(
+            texts["LOC_GOVERNOR_IRIS_SHORT_TITLE"][0] + texts["LOC_GOVERNOR_IRIS"][0], "王女爱丽丝"
+        )
         self.assertIn("DISTRICT_ADVENTURERS_GUILD", sql)
         self.assertIn("DISTRICT_AXEL_TAVERN", sql)
         self.assertIn("DISTRICT_AXIS_CHURCH", sql)

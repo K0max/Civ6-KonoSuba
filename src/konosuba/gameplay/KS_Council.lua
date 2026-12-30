@@ -242,11 +242,11 @@ function F.council(p)
   local envoy=governed(p,'IRIS',2)
   local friends,allies=0,0
   if sage or envoy then
+    local dip=p:GetDiplomacy()
     for _,other in ipairs(PlayerManager.GetAliveMajors()) do
       if other:GetID()~=p:GetID() then
-        local st=GameInfo.DiplomaticStates[p:GetDiplomaticAI():GetDiplomaticStateIndex(other:GetID())]
-        if st and st.StateType=='DIPLO_STATE_ALLIED' then allies=allies+1;friends=friends+1
-        elseif st and st.StateType=='DIPLO_STATE_DECLARED_FRIEND' then friends=friends+1 end
+        if dip:HasAllied(other:GetID()) then allies=allies+1;friends=friends+1
+        elseif dip:HasDeclaredFriendship(other:GetID()) then friends=friends+1 end
       end
     end
   end

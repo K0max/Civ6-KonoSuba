@@ -46,6 +46,7 @@ GameInfo.Features={}
 GameConfiguration={GetGameSpeedType=function() return 1 end}
 Game={GetRandNum=function() return 0 end}
 Players={[0]=p}
+PlayerManager={GetAliveMajors=function() return {p} end,GetAliveMinors=function() return {} end}
 local role='AQUA'
 PlayerConfigurations={[0]={GetCivilizationTypeName=function() return 'CIVILIZATION_AXEL' end,GetLeaderTypeName=function() return 'LEADER_'..role end}}
 PlayersVisibility={[0]={IsVisible=function() return true end}}
@@ -147,7 +148,6 @@ assert(not KS.aim(p,c,plot(54,0),units[1]))
 PlayersVisibility[0].IsVisible=function() return true end
 units[1].x=0; units[1].y=0
 -- Only the killer earns growth. A combat report and a kill event can overlap.
-PlayerManager={GetAliveMajors=function() return {p} end}
 Players[63]={IsBarbarian=function() return true end}
 Players[2]={IsBarbarian=function() return false end}
 ComponentType={UNIT=1}
@@ -245,9 +245,12 @@ function p:IsAtWarWith(id) return id==2 or declared[id] end
 function p:HasMet() return true end
 function p:CanDeclareWarOn(id) return not self.blocked end
 function p:DeclareWarOn(id,kind) assert(kind==3);declared[id]=true end
-Players[1]={IsMajor=function() return true end}
-Players[2].IsMajor=function() return true end
-Players[3]={IsMajor=function() return false end,IsMinor=function() return true end}
+-- Gameplay has no player:IsMajor()/IsMinor(). Barbarian units still take damage.
+Players[1]={GetID=function() return 1 end}
+Players[2].GetID=function() return 2 end
+Players[3]={GetID=function() return 3 end}
+PlayerManager.GetAliveMajors=function() return {p,Players[1],Players[2]} end
+PlayerManager.GetAliveMinors=function() return {Players[3]} end
 function p:IsBarbarian() return false end
 local oldUnits=Units.GetUnitsInPlot
 local victims={}
@@ -255,7 +258,10 @@ for owner=0,2 do
   victims[owner]=obj{GetOwner=function() return owner end,GetType=function() return 'UNIT_WARRIOR' end,
     GetDamage=function() return 0 end,ChangeDamage=function(self,n) self.damage=n end}
 end
+local barbarian=obj{GetOwner=function() return 63 end,GetDamage=function() return 0 end,
+  ChangeDamage=function(self,n) self.damage=n end}
 function Units.GetUnitsInPlot(q)
+  if q:GetX()==13 and q:GetY()==0 then return {barbarian} end
   if q:GetY()~=0 then return {} end
   local v=victims[q:GetX()-10]
   return v and {v} or {}
@@ -282,6 +288,7 @@ assert(forts[15].population==4)
 assert(declared[1] and declared[3] and not declared[2])
 Map.GetPlotXYWithRangeCheck=oldPlot
 Units.GetUnitsInPlot=oldUnits
+assert(barbarian.damage==80)
 assert(victims[0].damage==50 and victims[1].damage==80 and victims[2].dead)
 checkGrowth(36)
 assert(forts[12].hp[1]==300 and forts[12].hp[2]==200 and forts[12].population==4)
@@ -318,6 +325,22 @@ GameInfo.GovernorPromotions=registry()
 KS.council(p)
 -- No governor interface is available in the gameplay context.
 function p:GetGovernors() error("UI-only API") end
+do
+  local before=p.balance
+  PlayerManager.GetAliveMinors=function() return {} end
+  function p:HasAllied(id) return id==1 and self.allied end
+  function p:HasDeclaredFriendship(id) return id==1 end
+  c.KS_GOVERNOR_YUNYUN_3=1
+  KS.council(p)
+  assert(c.KS_FRIEND==1)
+  c.KS_GOVERNOR_YUNYUN_3=0
+  c.KS_GOVERNOR_IRIS_2=1
+  p.allied=true
+  KS.council(p)
+  assert(c.KS_FRIEND==0 and p.balance==before+2)
+  c.KS_GOVERNOR_IRIS_2=0
+  p.balance=before
+end
 c.KS_GOVERNOR_WIZ_5=1
 KS.council(p)
 assert(p.KS_PENDING_RELIC_WIZ_JUNK and p.KS_GRANTED_RELIC_WIZ_JUNK)

@@ -110,13 +110,16 @@ end
 -- Use the same sorted list for the preview and the authoritative impact check.
 function KS.blastWars(p,q,radius)
   local dip=p:GetDiplomacy()
-  local seen,targets={},{}
+  -- Gameplay player objects do not expose the same classification methods as UI.
+  local eligible,targets={},{}
+  for _,other in ipairs(PlayerManager.GetAliveMajors()) do eligible[other:GetID()]=other end
+  for _,other in ipairs(PlayerManager.GetAliveMinors()) do eligible[other:GetID()]=other end
   local function consider(id)
-    if id<0 or id==p:GetID() or seen[id] then return end
-    seen[id]=true
-    local other=Players[id]
-    if not other or not (other:IsMajor() or other:IsMinor()) or dip:IsAtWarWith(id) then return end
-    if p.GetTeam and p:GetTeam()==other:GetTeam() then return end
+    local other=eligible[id]
+    if not other or id==p:GetID() then return end
+    eligible[id]=nil
+    if dip:IsAtWarWith(id) then return end
+    if p.GetTeam and other.GetTeam and p:GetTeam()==other:GetTeam() then return end
     table.insert(targets,id)
   end
   KS.each(q:GetX(),q:GetY(),radius,function(tile)
