@@ -29,6 +29,14 @@ def render(out: Path, *, include_media=True, custom_governors=True):
     if with_art:
         from .art import GOVS, LEADERS
 
+        # ReligionScreen tints each texture again with the religion's map color.
+        for religion, color in (
+            ("AXIS", "COLOR_STANDARD_BLUE_LT"),
+            ("ERIS", "COLOR_STANDARD_PURPLE_LT"),
+        ):
+            data["Civ"].append(
+                f"UPDATE Religions SET Color='{color}' WHERE ReligionType='RELIGION_{religion}_CHURCH';"
+            )
         if custom_governors:
             for code, *_ in GOVS.values():
                 data["Governors"].append(

@@ -52,10 +52,10 @@ def register():
         "Wonderful World",
         "所有城市建造和修复建筑时 +100% [ICON_Production] 生产力，另获 +3 [ICON_Amenities] 宜居度。可任命 6 位专属总督。"
         "[NEWLINE]冒险者公会替代军营，酒馆替代娱乐中心。"
-        "[NEWLINE]盗贼替代侦察兵、散兵、游骑兵和特种部队，随科技自动成长。所有文明均以三阶红魔族法师分别替代弩手、野战加农炮和机关枪队。",
+        "[NEWLINE]盗贼替代侦察兵、散兵、游骑兵和特种部队，随科技自动成长。红魔族法师为所有文明替代弩手、野战加农炮和机关枪队，随科技自动成长。",
         "All cities gain +100% [ICON_Production] Production toward constructing and repairing buildings and +3 [ICON_Amenities] Amenities. Unlocks 6 unique Governors."
         "[NEWLINE]The Adventurers Guild replaces the Encampment. The Tavern replaces the Entertainment Complex."
-        "[NEWLINE]Thieves replace the entire recon line and scale with technology. Three tiers of Crimson Mages replace the Crossbowman, Field Cannon and Machine Gun for all civilizations.",
+        "[NEWLINE]Thieves replace the entire recon line and scale with technology. The Crimson Mage automatically scales with technology and replaces the Crossbowman, Field Cannon and Machine Gun for all civilizations.",
     )
     row("CivilizationTraits", CivilizationType=civ, TraitType=base)
     mod(base, "PLAYER_CITIES_ADJUST_POLICY_AMENITY", 3)
@@ -327,21 +327,25 @@ def register_thieves():
                 f"INSERT INTO UnitAiInfos (UnitType,AiType) SELECT '{unit}','{ai}' FROM Units WHERE UnitType='{unit}'"
             )
 
+    register_growth("THIEF", "CLASS_KS_THIEF", THIEVES)
+
+
+def register_growth(family, tag, stages):
     def ability(key, modifier):
-        name = "ABILITY_KS_THIEF_" + key
+        name = "ABILITY_KS_" + family + "_" + key
         kind(name, "ABILITY")
         row(
             "UnitAbilities",
             UnitAbilityType=name,
-            Name="LOC_UNIT_AXEL_THIEF_NAME",
-            Description="LOC_UNIT_AXEL_THIEF_DESCRIPTION",
+            Name="LOC_" + stages[0][0] + "_NAME",
+            Description="LOC_" + stages[0][0] + "_DESCRIPTION",
             Inactive=1,
         )
-        row("TypeTags", Type=name, Tag="CLASS_KS_THIEF")
+        row("TypeTags", Type=name, Tag=tag)
         row("UnitAbilityModifiers", UnitAbilityType=name, ModifierId=modifier)
 
     def effect(key, typ, amount, condition=None):
-        mid = "KS_THIEF_" + key
+        mid = "KS_" + family + "_" + key
         row(
             "Modifiers",
             ModifierId=mid,
@@ -356,22 +360,23 @@ def register_thieves():
                 Context="Preview",
                 Text=loc(
                     mid + "_PREVIEW",
-                    f"{amount:+} 盗贼科技成长",
-                    f"{amount:+} Thief technology bonus",
+                    f"{amount:+} 科技成长",
+                    f"{amount:+} Technology bonus",
                 ),
             )
         ability(key, mid)
 
-    attack = group("THIEF_ATTACK", req("THIEF_ATTACK", "PLAYER_IS_ATTACKING"))
-    for old, new in itertools.pairwise(THIEVES):
+    attack = group(family + "_GROWTH_ATTACK", req(family + "_GROWTH_ATTACK", "PLAYER_IS_ATTACKING"))
+    for old, new in itertools.pairwise(stages):
         key = new[1].removeprefix("UNIT_")
         defense = new[3] - old[3]
         ranged = new[4] - old[4]
         effect(key, "BASE_COMBAT_STRENGTH", defense)
         effect(key + "_ATTACK", "COMBAT_STRENGTH", ranged, attack)
         effect(key + "_REMAINDER", "COMBAT_STRENGTH", ranged - defense, attack)
-    effect("RANGE", "ATTACK_RANGE", 1)
-    ability("PARADROP", "SPEC_OPS_PARADROP_ABILITY")
+    if family == "THIEF":
+        effect("RANGE", "ATTACK_RANGE", 1)
+        ability("PARADROP", "SPEC_OPS_PARADROP_ABILITY")
 
 
 def register_units():
@@ -383,60 +388,32 @@ def register_units():
         SELECT CivilizationType,'{mage_trait}' FROM Civilizations
         WHERE StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'""")
     mages = [
-        (
-            "UNIT_CRIMSON_MAGE_I",
-            "UNIT_CROSSBOWMAN",
-            "I",
-            "弩手",
-            "Crossbowman",
-            "机械",
-            "Machinery",
-            25,
-            46,
-        ),
-        (
-            "UNIT_CRIMSON_MAGE_II",
-            "UNIT_FIELD_CANNON",
-            "II",
-            "野战加农炮",
-            "Field Cannon",
-            "弹道学",
-            "Ballistics",
-            45,
-            66,
-        ),
-        (
-            "UNIT_CRIMSON_MAGE",
-            "UNIT_MACHINE_GUN",
-            "III",
-            "机关枪队",
-            "Machine Gun",
-            "高级弹道学",
-            "Advanced Ballistics",
-            65,
-            91,
-        ),
+        ("UNIT_CRIMSON_MAGE_I", "UNIT_CROSSBOWMAN", "TECH_MACHINERY", 25, 46),
+        ("UNIT_CRIMSON_MAGE_II", "UNIT_FIELD_CANNON", "TECH_BALLISTICS", 45, 66),
+        ("UNIT_CRIMSON_MAGE", "UNIT_MACHINE_GUN", "TECH_ADVANCED_BALLISTICS", 65, 91),
     ]
     row("Tags", Tag="CLASS_KS_CRIMSON_MAGE", Vocabulary="ABILITY_CLASS")
     row("TypeTags", Type="ABILITY_KS_MAGE", Tag="CLASS_KS_CRIMSON_MAGE")
-    for t, src, tier, original, original_en, tech, tech_en, combat, ranged in mages:
+    register_growth("MAGE", "CLASS_KS_CRIMSON_MAGE", mages)
+    for i, (t, src, tech, combat, ranged) in enumerate(mages):
+        obsolete = f"'{mages[i + 1][2]}'" if i + 1 < len(mages) else "NULL"
         kind(t, "UNIT")
         icon(t, "UNITS", 83)
         icon(t + "_PORTRAIT", "UNIT_PORTRAITS_2", 17)
         entry(
             t,
-            f"红魔族法师 {tier}",
-            f"Crimson Mage {tier}",
-            f"所有文明共享的远程单位，替代{original}，由{tech}解锁。移动力、射程和视野均为 3。拥有 {ranged} 点 [ICON_Ranged] 远程战斗力与 {combat} 点近战防御，无视树林与丘陵移动惩罚。主动攻击时 +5 [ICON_Strength] 战斗力，防御时 -5 [ICON_Strength] 战斗力。每次击杀敌方单位额外获得 15 点 [ICON_Culture] 文化值。惠惠击杀文明或城邦单位时有 20% 概率恢复爆裂魔力。",
-            f"Replaces the {original_en} for all civilizations. Unlocked by {tech_en}. 3 Movement, 3 Range, 3 Sight, {ranged} [ICON_Ranged] Ranged Strength, {combat} Melee Strength. Ignores Woods and Hills penalties. +5 [ICON_Strength] Combat Strength when attacking, -5 when defending. Gains 15 [ICON_Culture] Culture per kill. Megumin has a 20% chance to recharge Explosion Mana when defeating a civilization or city-state unit.",
+            "红魔族法师",
+            "Crimson Mage",
+            "所有文明共享的远程单位，替代弩手、野战加农炮和机关枪队。机械解锁，研究弹道学和高级弹道学后自动成长，远程战斗力从 46 提升至 66、91。无需升级，不获得晋升。[NEWLINE]移动力、射程和视野均为 3，无视树林与丘陵移动惩罚。攻击时 +5 [ICON_Strength] 战斗力，防御时 -5。每次击杀敌方单位获得 15 点 [ICON_Culture] 文化值。惠惠击杀文明或城邦单位时有 20% 概率恢复爆裂魔力。",
+            "Replaces the Crossbowman, Field Cannon and Machine Gun for all civilizations. Machinery unlocks the mage. Ballistics and Advanced Ballistics automatically raise Ranged Strength from 46 to 66 and 91. No upgrades or promotions.[NEWLINE]3 Movement, Range and Sight. Ignores Woods and Hills penalties. +5 Combat Strength on attack and -5 on defense. Gains 15 Culture per kill. Megumin has a 20% chance to recharge Explosion Mana when defeating a civilization or city-state unit.",
         )
         row("TypeTags", Type=t, Tag="CLASS_KS_CRIMSON_MAGE")
         sql(f"""INSERT INTO Units (UnitType,Name,Description,TraitType,Cost,BaseMoves,BaseSightRange,
             Combat,RangedCombat,Maintenance,CanTrain,PurchaseYield,Range,Domain,FormationClass,
-            PromotionClass,PrereqTech,StrategicResource,ZoneOfControl,AdvisorType)
+            PromotionClass,PrereqTech,StrategicResource,ZoneOfControl,AdvisorType,MandatoryObsoleteTech,CanEarnExperience)
             SELECT '{t}','LOC_{t}_NAME','LOC_{t}_DESCRIPTION','{mage_trait}',Cost,3,3,
             {combat},{ranged},Maintenance,1,PurchaseYield,3,Domain,FormationClass,
-            PromotionClass,PrereqTech,StrategicResource,ZoneOfControl,AdvisorType
+            PromotionClass,PrereqTech,StrategicResource,ZoneOfControl,AdvisorType,{obsolete},0
             FROM Units WHERE UnitType='{src}'""")
 
     for t, src, *_ in mages:
@@ -448,10 +425,6 @@ def register_units():
                 f"INSERT INTO {table} ({field},{col}) SELECT '{t}',{col} FROM {table} WHERE {field}='{src}'"
             )
         row("UnitReplaces", CivUniqueUnitType=t, ReplacesUnitType=src)
-        # The game resolves each base upgrade target through UnitReplaces for its owner.
-        sql(
-            f"INSERT INTO UnitUpgrades (Unit,UpgradeUnit) SELECT '{t}',UpgradeUnit FROM UnitUpgrades WHERE Unit='{src}'"
-        )
     thief_promos = [
         (
             "PROMOTION_KS_THIEF_EAGLE_EYE",

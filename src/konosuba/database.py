@@ -366,11 +366,11 @@ def check(src=None):
                 if len(defense) != 2 or len(set(defense.values())) != 1:
                     raise ValueError(f"Guild and Encampment defense differ: {defense}")
                 mages = db.execute("""
-                    SELECT u.UnitType, r.ReplacesUnitType, u.PrereqTech, g.UpgradeUnit, u.Combat, u.RangedCombat
+                    SELECT u.UnitType, r.ReplacesUnitType, u.PrereqTech, u.MandatoryObsoleteTech, u.Combat, u.RangedCombat
                     FROM Units u JOIN UnitReplaces r ON r.CivUniqueUnitType=u.UnitType
                     JOIN TypeTags t ON t.Type=u.UnitType AND t.Tag='CLASS_KS_CRIMSON_MAGE'
                     LEFT JOIN UnitUpgrades g ON g.Unit=u.UnitType
-                    WHERE u.PromotionClass='PROMOTION_CLASS_RANGED' AND u.BaseMoves=3 AND u.Range=3
+                    WHERE g.Unit IS NULL AND u.CanEarnExperience=0 AND u.PromotionClass='PROMOTION_CLASS_RANGED' AND u.BaseMoves=3 AND u.Range=3
                     AND u.BaseSightRange=3 AND u.CanTrain=1 AND u.StrategicResource IS NULL
                     AND u.TraitType='TRAIT_KS_UNIT_CRIMSON_MAGE' ORDER BY u.Combat
                 """).fetchall()
@@ -379,7 +379,7 @@ def check(src=None):
                         "UNIT_CRIMSON_MAGE_I",
                         "UNIT_CROSSBOWMAN",
                         "TECH_MACHINERY",
-                        "UNIT_FIELD_CANNON",
+                        "TECH_BALLISTICS",
                         25,
                         46,
                     ),
@@ -387,7 +387,7 @@ def check(src=None):
                         "UNIT_CRIMSON_MAGE_II",
                         "UNIT_FIELD_CANNON",
                         "TECH_BALLISTICS",
-                        "UNIT_MACHINE_GUN",
+                        "TECH_ADVANCED_BALLISTICS",
                         45,
                         66,
                     ),

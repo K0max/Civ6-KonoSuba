@@ -8,7 +8,7 @@ from xml.etree import ElementTree as E
 
 from PIL import Image, ImageDraw, ImageOps
 
-SIZES = (256, 128, 80, 64, 50, 45, 32, 22, 24, 30, 36, 38, 44, 48, 55)
+SIZES = (270, 256, 128, 100, 95, 80, 64, 50, 45, 32, 22, 24, 30, 36, 38, 44, 48, 55)
 # Coordinates in the supplied 367 x 669 PNGs, scaled for larger replacements.
 LEADERS = {
     "aqua": ("AQUA", 179, 121, 201),
@@ -297,6 +297,21 @@ def make_art(out, source, moment_images):
         )
     ):
         mapping.setdefault("ICON_" + k, mapping["ICON_CIVILIZATION_AXEL"])
+    # UnitPanel uses 95px portraits. Frame the supplied Cecily bust in the unit badge.
+    cecily = Image.open(source / "great_people/cecily.png").convert("RGBA")
+    face = cecily.crop((88, 0, 348, 260)).resize((256, 256), Image.Resampling.LANCZOS)
+    portrait = badge("#142f4c")
+    mask = portrait.getchannel("A")
+    portrait.alpha_composite(face)
+    portrait.putalpha(mask)
+    put(portrait, "KS_CECILY_PORTRAIT")
+    # Pack the two recolored symbols as separate definitions before collecting raw references.
+    sheet = Image.open(source / "icons/KS_Religions.png").convert("RGBA")
+    for i, code in enumerate(("AXIS", "ERIS")):
+        mapping[f"ICON_RELIGION_{code}_CHURCH"] = len(tiles)
+        tiles.append(
+            sheet.crop((i * sheet.width // 2, 0, (i + 1) * sheet.width // 2, sheet.height))
+        )
     for file in sorted((source / "icons").glob("ICON_*.png")):
         if file.stem not in mapping:
             put(None, file.stem[5:])

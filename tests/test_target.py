@@ -20,14 +20,14 @@ class TargetTest(unittest.TestCase):
                 function include(name) assert(name=="LoadScreen") end
                 function GetLeaderUniqueTraits() return {},{"cat"},{{Type="DISTRICT_AXIS_CHURCH"}} end
                 function GetCivilizationUniqueTraits()
-                  return {},{"thief","mage"},{{Type="DISTRICT_ADVENTURERS_GUILD"},{Type="DISTRICT_AXEL_TAVERN"}}
+                  return {},{{Type="UNIT_AXEL_THIEF"},{Type="UNIT_AXEL_THIEF_RANGER"},{Type="UNIT_CRIMSON_MAGE_I"},{Type="UNIT_CRIMSON_MAGE_II"},{Type="UNIT_CRIMSON_MAGE"}},{{Type="DISTRICT_ADVENTURERS_GUILD"},{Type="DISTRICT_AXEL_TAVERN"}}
                 end
             """)
             lua.execute((src / props.findtext("LuaReplace")).read_text("utf8"))
             lua.execute("""
                 local _,u,b=GetLeaderUniqueTraits()
                 local _,cu,cb=GetCivilizationUniqueTraits("CIVILIZATION_AXEL")
-                assert(u[1]=="cat" and cu[1]=="thief" and cu[2]=="mage")
+                assert(u[1]=="cat" and cu[1].Type=="UNIT_AXEL_THIEF" and cu[2].Type=="UNIT_CRIMSON_MAGE_I" and #cu==5)
                 assert(cu[3].Description=="LOC_KS_LOADING_DISTRICT_AXIS_CHURCH")
                 assert(cu[4].Description=="LOC_KS_LOADING_DISTRICT_ADVENTURERS_GUILD")
                 assert(cu[5].Description=="LOC_KS_LOADING_DISTRICT_AXEL_TAVERN")

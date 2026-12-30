@@ -163,5 +163,27 @@
     "width": 488,
     "height": 689,
     "bytes": 100600
+  },
+  {
+    "id": "religion_axis_church",
+    "role": "religion_icon",
+    "name_zh": "阿克西斯教",
+    "name_ja": "アクシズ教",
+    "source_url": "https://amnibus.com/products/detail/9104",
+    "file": "assets/images/icons/ICON_RELIGION_AXIS_CHURCH.png",
+    "width": 256,
+    "height": 256,
+    "bytes": 4424
+  },
+  {
+    "id": "religion_eris_church",
+    "role": "religion_icon",
+    "name_zh": "厄里斯教",
+    "name_ja": "エリス教",
+    "source_url": "https://www.1999.co.jp/10831284",
+    "file": "assets/images/icons/ICON_RELIGION_ERIS_CHURCH.png",
+    "width": 256,
+    "height": 256,
+    "bytes": 4686
   }
 ]

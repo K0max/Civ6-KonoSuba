@@ -198,6 +198,16 @@ local function refreshManaTooltip()
     end
   end
 end
+-- UnitPanel selects the generic Prophet portrait by unit type. Limit the override to Cecily.
+local function refreshCecily()
+  local unit=UI.GetHeadSelectedUnit and UI.GetHeadSelectedUnit()
+  local info=GameInfo.GreatPersonIndividuals and GameInfo.GreatPersonIndividuals.GREAT_PERSON_INDIVIDUAL_CECILY
+  if not unit or not info or not unit.GetGreatPerson then return end
+  local person=unit:GetGreatPerson()
+  if not person or person:GetIndividual()~=info.Index then return end
+  local icon=ContextPtr:LookUpControl('/InGame/UnitPanel/UnitIcon')
+  if icon then icon:TrySetIcon('ICON_KS_CECILY_PORTRAIT') end
+end
 local function init()
   if ExposedMembers then
     ExposedMembers.KS_Float = function(msg, x, y)
@@ -211,6 +221,9 @@ local function init()
   Events.LoadScreenClose.Add(function() update(); refreshManaTooltip() end)
   Events.PlayerResourceChanged.Add(refreshManaTooltip)
   Events.LocalPlayerChanged.Add(function() stopEffect();update() end)
+  Events.UnitSelectionChanged.Add(function()
+    if ContextPtr.QueueCall then ContextPtr:QueueCall(refreshCecily) else refreshCecily() end
+  end)
   Events.CitySelectionChanged.Add(update)
   Events.InterfaceModeChanged.Add(function()
     if not selected then update() end
@@ -225,6 +238,7 @@ local function init()
   Events.LocalPlayerTurnEnd.Add(function() stopEffect();cancel() end)
   Events.GameCoreEventPublishComplete.Add(function()
     refreshManaTooltip()
+    refreshCecily()
     if not selected then update() end
   end)
   print('[KonoSuba] targeting UI initialized')

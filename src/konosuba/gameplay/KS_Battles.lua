@@ -75,17 +75,13 @@ function F.shield(p)
     if F.district(c,'GOVERNMENT') or F.district(c,'ENCAMPMENT') or F.district(c,'ADVENTURERS_GUILD') then F.give(p,'FAVOR',2) end
   end
 end
-local mageTypes={}
-for _,name in ipairs({'UNIT_CRIMSON_MAGE_I','UNIT_CRIMSON_MAGE_II','UNIT_CRIMSON_MAGE'}) do
-  mageTypes[GameInfo.Units[name].Index]=true
-end
 -- The Mage is available outside Axel. Only Megumin gets the mana roll.
 F.on(GameEvents.OnCombatOccurred,'mage_kill',function(a,aid,d,did)
   if a<0 or d<0 or a==d or aid<0 or did<0 then return end
   local owner,enemy=Players[a],Players[d]
   if not owner or not enemy then return end
   local mage=owner:GetUnits():FindID(aid)
-  if not mage or not mageTypes[mage:GetType()] then return end
+  if not mage or not F.isMage(mage) then return end
   local victim=enemy:GetUnits():FindID(did)
   if not victim or not (victim:IsDead() or victim:IsDelayedDeath()) then return end
   F.give(owner,'CULTURE',15)

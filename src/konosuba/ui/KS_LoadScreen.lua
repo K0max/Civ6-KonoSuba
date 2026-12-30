@@ -24,6 +24,20 @@ function GetCivilizationUniqueTraits(civ,...)
   local abilities,units,buildings=civTraits(civ,...)
   local first=leaderBuildings
   leaderBuildings=nil
+  -- Production templates share one identity on the loading screen, including non-Axel mages.
+  local seen={}
+  local families={
+    UNIT_AXEL_THIEF='thief',UNIT_AXEL_THIEF_SKIRMISHER='thief',
+    UNIT_AXEL_THIEF_RANGER='thief',UNIT_AXEL_THIEF_SPEC_OPS='thief',
+    UNIT_CRIMSON_MAGE_I='mage',UNIT_CRIMSON_MAGE_II='mage',UNIT_CRIMSON_MAGE='mage'
+  }
+  local unique={}
+  for _,item in ipairs(units or {}) do
+    local family=families[item.Type]
+    if not family or not seen[family] then unique[#unique+1]=item end
+    if family then seen[family]=true end
+  end
+  if units then units=unique end
   if civ~='CIVILIZATION_AXEL' or not units or not buildings then
     return abilities,units,buildings
   end

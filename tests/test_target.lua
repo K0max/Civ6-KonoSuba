@@ -21,11 +21,14 @@ local function control()
 end
 Controls={Cast=control(),CastIcon=control()}
 ContextPtr=control()
+local portrait=control()
+function portrait:TrySetIcon(name) self.icon=name end
 local actions=control()
 local manaLabel=control()
 function manaLabel:GetToolTipString() return self.tip end
 local stack={GetChildren=function() return {{GetChildren=function() return {manaLabel} end}} end}
 function ContextPtr:LookUpControl(path)
+  if path=='/InGame/UnitPanel/UnitIcon' then return portrait end
   if path=='/InGame/TopPanel/ResourceStack' then return stack end
   assert(path=='/InGame/CityPanel/ActionStack')
   return actions
@@ -162,6 +165,15 @@ local function testEffect()
   assert(requests==1 and not ContextPtr.frame and Controls.Explosion.hidden)
 end
 function testTarget()
+  GameInfo.GreatPersonIndividuals={GREAT_PERSON_INDIVIDUAL_CECILY={Index=17}}
+  local individual=18
+  UI.GetHeadSelectedUnit=function() return {GetGreatPerson=function() return {GetIndividual=function() return individual end} end} end
+  Events.UnitSelectionChanged()
+  assert(not portrait.icon)
+  individual=17
+  Events.UnitSelectionChanged()
+  assert(portrait.icon=='ICON_KS_CECILY_PORTRAIT')
+  UI.GetHeadSelectedUnit=nil
   local cast=Controls.Cast
   assert(ContextPtr.hidden)
   id=0

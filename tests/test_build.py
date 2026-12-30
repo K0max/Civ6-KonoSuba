@@ -66,6 +66,14 @@ class BuildTest(unittest.TestCase):
             icons = ET.parse(self.src / file)
             for name, source, index in (("AXIS", "BUDDHISM", "1"), ("ERIS", "CATHOLICISM", "2")):
                 rows = icons.findall(f".//Row[@Name='ICON_RELIGION_{name}_CHURCH']")
+                if file == "Axel_Icons.xml":
+                    self.assertEqual([r.get("Atlas") for r in rows], ["ICON_ATLAS_AXEL"])
+                    self.assertIsNotNone(icons.find(".//Row[@Name='ICON_KS_CECILY_PORTRAIT']"))
+                    self.assertTrue(
+                        {"95", "100", "270"}
+                        <= {r.get("IconSize") for r in icons.findall("./IconTextureAtlases/Row")}
+                    )
+                    continue
                 self.assertEqual(
                     {(r.get("Atlas"), r.get("Index")) for r in rows},
                     {("ICON_ATLAS_RELIGIONS", index), ("ICON_ATLAS_RELIGIONS_" + source, "0")},

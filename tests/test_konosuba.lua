@@ -142,6 +142,18 @@ do
   callbacks.RandomEventStarted(1,1,4,0,0,11)
   callbacks.RandomEventOccurred(1,1,4,0,0,11)
   assert(damage[district])
+  -- Volcano damage can precede both notifications. Do not rely on HasBuilding after damage.
+  callbacks.TurnEnd()
+  damage[1],state[1]=true,false
+  callbacks.RandomEventStarted(1,1,4,0,0,12)
+  callbacks.RandomEventOccurred(1,1,4,0,0,12)
+  assert(not damage[1] and damage[2] and damage[3] and damage[district])
+  state[1]=true
+  damage[1]=true
+  role='KAZUMA'
+  callbacks.PlayerTurnActivated(0)
+  assert(not damage[1] and damage[2] and damage[3] and damage[district])
+  role='AQUA'
   state[district],state[1],state[2],state[3]=nil,nil,nil,nil
   c.GetOwnedPlots,c.IsPillaged,c.SetDistrictPillaged,c.SetPillaged=nil,oldCheck,nil,nil
   GameInfo.Buildings=buildings
@@ -228,6 +240,17 @@ do
   assert(has(veteran,'SKIRMISHER') and has(veteran,'RANGER') and units[1]==scout)
   units[1],units[2],units[3],units[4]=nil,nil,nil,nil
   unlocked.TECH_MACHINERY,unlocked.TECH_RIFLING,unlocked.TECH_PLASTICS=nil,nil,nil
+  local mage=thief('UNIT_CRIMSON_MAGE_I',false)
+  units[1]=mage
+  unlocked.TECH_BALLISTICS=true
+  callbacks.ResearchCompleted(0)
+  assert(mage.counts.ABILITY_KS_MAGE_FIELD_CANNON and not mage.counts.ABILITY_KS_MAGE_MACHINE_GUN)
+  unlocked.TECH_ADVANCED_BALLISTICS=true
+  callbacks.ResearchCompleted(0)
+  callbacks.ResearchCompleted(0)
+  assert(mage.counts.ABILITY_KS_MAGE_MACHINE_GUN_ATTACK and not has(mage,'PARADROP') and units[1]==mage)
+  units[1]=nil
+  unlocked.TECH_BALLISTICS,unlocked.TECH_ADVANCED_BALLISTICS=nil,nil
   role=oldRole
 end
 state.BUILDING_EXPLOSION_CIRCLE=true

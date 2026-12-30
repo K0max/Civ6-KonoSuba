@@ -104,51 +104,76 @@ local function clean(c)
   if hit then F.buff(c,'PURIFY',5) end
 end
 
--- Keep combat pillage intact. Only undo new structural damage within this event.
+-- A disaster notification can arrive after the damage, or before the final pillage.
+-- Keep the inter-turn baseline until the next player can issue orders.
+local betweenTurns
 local protected={}
 local function snapshot(c,records)
   if not F.district(c,'AXIS_CHURCH') then return end
+  local buildings=c:GetBuildings()
+  local record={city=c,owner=c:GetOwner(),buildings={}}
+  records[#records+1]=record
+  for b in GameInfo.Buildings() do
+    if (b.PrereqDistrict=='DISTRICT_HOLY_SITE' or b.PrereqDistrict=='DISTRICT_AXIS_CHURCH')
+      and buildings:HasBuilding(b.Index) and not buildings:IsPillaged(b.Index) then
+      record.buildings[#record.buildings+1]=b.Index
+    end
+  end
   local hq=GameInfo.Districts.DISTRICT_AXIS_CHURCH.Index
   for _,q in ipairs(c:GetOwnedPlots()) do
     if q:GetDistrictType()==hq then
-      local idx=q:GetIndex()
-      local intact={}
-      local buildings=c:GetBuildings()
-      for b in GameInfo.Buildings() do
-        if (b.PrereqDistrict=='DISTRICT_HOLY_SITE' or b.PrereqDistrict=='DISTRICT_AXIS_CHURCH')
-          and buildings:HasBuilding(b.Index) and not buildings:IsPillaged(b.Index) then
-          intact[#intact+1]=b.Index
-        end
-      end
-      records[#records+1]={city=c,plot=idx,buildings=intact,intact=not c:GetDistricts():IsPillaged(hq,idx)}
+      record.plot=q:GetIndex()
+      record.intact=not c:GetDistricts():IsPillaged(hq,record.plot)
       return
     end
   end
 end
-F.on(Events.RandomEventStarted,'axis_before_disaster',function(kind,_,x,y,_,id)
+local function capture()
   local records={}
-  protected[id or kind]=records
   for _,p in ipairs(PlayerManager.GetAliveMajors()) do
-    for _,c in p:GetCities():Members() do snapshot(c,records) end
+    for _,c in p:GetCities():Members() do F.safe('axis_snapshot',snapshot,c,records) end
   end
-end)
+  return records
+end
 local function restore(record)
   local c=record.city
+  if c:GetOwner()~=record.owner or not F.district(c,'AXIS_CHURCH') then return end
   local hq=GameInfo.Districts.DISTRICT_AXIS_CHURCH.Index
   local districts=c:GetDistricts()
-  if not districts:HasDistrict(hq) then return end
   if record.intact and districts:IsPillaged(hq,record.plot) then
-    districts:SetDistrictPillaged(hq,false,record.plot)
+    F.safe('axis_district',function() districts:SetDistrictPillaged(hq,false,record.plot) end)
   end
   local buildings=c:GetBuildings()
   for _,idx in ipairs(record.buildings) do
-    if buildings:HasBuilding(idx) and buildings:IsPillaged(idx) then buildings:SetPillaged(idx,false) end
+    -- A damaged building may no longer count as an active building.
+    if buildings:IsPillaged(idx) then
+      buildings:SetPillaged(idx,false)
+      print('[KonoSuba] Axis disaster repair city='..c:GetID()..' building='..idx)
+    end
   end
 end
-F.on(Events.RandomEventOccurred,'axis_after_disaster',function(kind,_,x,y,_,id)
-  local records=protected[id or kind]
-  protected[id or kind]=nil
+local function reconcile(records)
   for _,record in ipairs(records or {}) do F.safe('axis_restore',restore,record) end
+end
+F.on(Events.TurnEnd,'axis_turn_end',function()
+  betweenTurns=capture()
+end)
+F.on(Events.TurnBegin,'axis_turn_begin',function()
+  reconcile(betweenTurns)
+  betweenTurns=betweenTurns or capture()
+end)
+F.on(Events.PlayerTurnActivated,'axis_before_orders',function()
+  reconcile(betweenTurns)
+  betweenTurns=nil
+  protected={}
+end)
+F.on(Events.RandomEventStarted,'axis_before_disaster',function(kind,_,x,y,_,id)
+  protected[id or kind]=betweenTurns or capture()
+end)
+F.on(Events.RandomEventOccurred,'axis_after_disaster',function(kind,_,x,y,_,id)
+  local records=protected[id or kind] or betweenTurns
+  protected[id or kind]=nil
+  reconcile(records)
 end)
 function F.tideProject(p,c,k)
   if k=='AXIS_BANQUET' then
