@@ -122,9 +122,30 @@ function KS.blastWars(p,q,radius)
     if p.GetTeam and other.GetTeam and p:GetTeam()==other:GetTeam() then return end
     table.insert(targets,id)
   end
-  KS.each(q:GetX(),q:GetY(),radius,function(tile)
+  -- Snapshot before any kills or declarations mutate a stack. The game can
+  -- expose units through the player collection even when a plot query is empty.
+  local hits,seen={},{}
+  local function collect(unit,d)
+    local owner=unit:GetOwner()
+    local key=owner..':'..unit:GetID()
+    if seen[key] then return end
+    seen[key]=true
+    consider(owner)
+    hits[#hits+1]={owner=owner,id=unit:GetID(),unit=unit,distance=d}
+  end
+  for _,player in ipairs(PlayerManager.GetAlive()) do
+    for _,unit in player:GetUnits():Members() do
+      local d=KS.distance(q,unit)
+      if d>=0 and d<=radius then collect(unit,d) end
+    end
+  end
+  KS.each(q:GetX(),q:GetY(),radius,function(tile,d)
     consider(tile:GetOwner())
-    for _,unit in ipairs(Units.GetUnitsInPlot(tile)) do consider(unit:GetOwner()) end
+    for _,unit in pairs(Units.GetUnitsInPlot(tile)) do collect(unit,d) end
+  end)
+  table.sort(hits,function(a,b)
+    if a.owner==b.owner then return a.id<b.id end
+    return a.owner<b.owner
   end)
   table.sort(targets)
   for _,id in ipairs(targets) do
@@ -132,5 +153,5 @@ function KS.blastWars(p,q,radius)
       return targets,false
     end
   end
-  return targets,true
+  return targets,true,hits
 end

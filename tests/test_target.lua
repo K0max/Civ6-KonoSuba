@@ -70,7 +70,7 @@ local function testEffect()
   WarTypes={SURPRISE_WAR=5}
   Units={GetUnitsInPlot=function() return {} end}
   Players[1]={GetID=function() return 1 end}
-  PlayerManager={GetAliveMajors=function() return {player,Players[1]} end,GetAliveMinors=function() return {} end}
+  PlayerManager={GetAlive=function() return {} end,GetAliveMajors=function() return {player,Players[1]} end,GetAliveMinors=function() return {} end}
   PlayerConfigurations[1]={GetCivilizationDescription=function() return 'France' end}
   function city:GetID() return 9 end
   local cat={GetX=function() return 60 end,GetY=function() return 1 end}

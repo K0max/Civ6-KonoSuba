@@ -312,43 +312,62 @@ local function strikeDistrict(x,y)
     end
   end
 end
-local function strike(q,d)
+local function strike(q)
   F.safe('blast district',strikeDistrict,q:GetX(),q:GetY())
-  for _,u in ipairs(Units.GetUnitsInPlot(q)) do
-    F.safe('blast unit',F.hurt,u,F.damage(d))
-  end
   if q:GetImprovementType()>=0 and not q:IsImprovementPillaged() then
     ImprovementBuilder.SetImprovementPillaged(q,true)
   end
 end
-function F.cast(id,args)
-  if F.role(id)~='MEGUMIN' or type(args)~='table' then return end
-  local p=Players[id]
-  local c=p:GetCities():FindID(args.CityID)
-  if not c or F.manaAmount(p)<1 or F.prop(p,cd)>0 or F.prop(c,'CITY_EXHAUSTED_TURNS')>0 then return end
-  local array=GameInfo.Buildings.BUILDING_EXPLOSION_CIRCLE.Index
-  if not c:GetBuildings():HasBuilding(array) or c:GetBuildings():IsPillaged(array) then return end
-  local q=Map.GetPlot(args.TargetX,args.TargetY)
-  if not q or not F.aim(p,c,q,F.chomusuke(p)) then return end
-  local radius=F.radius(c)
-  if args.Radius and args.Radius~=radius then return end
-  local wars,legal=F.blastWars(p,q,radius)
-  if not legal or table.concat(wars,',')~=(args.WarTargets or '') then
-    F.float(Locale.Lookup('LOC_KS_WAR_CHANGED'),q:GetX(),q:GetY())
+local function hitUnit(hit)
+  local u=hit.unit
+  local before=u:GetDamage()
+  local amount=F.damage(hit.distance)
+  local label='[KonoSuba] Explosion unit='..hit.owner..':'..hit.id..' distance='..hit.distance..' damage='..amount
+  if before+amount>=100 then
+    F.hurt(u,amount)
+    print(label..' lethal')
     return
+  end
+  if u.SetDamage then u:SetDamage(before+amount) end
+  if u:GetDamage()==before then u:ChangeDamage(amount) end
+  print(label..' applied='..(u:GetDamage()-before))
+end
+function F.cast(id,args)
+  local function reject(reason)
+    print('[KonoSuba] Explosion canceled: '..reason)
+  end
+  if F.role(id)~='MEGUMIN' or type(args)~='table' then return reject('invalid caster or request') end
+  local p=Players[id]
+  local c=p:GetCities():FindID(tonumber(args.CityID))
+  if not c then return reject('missing city') end
+  if F.manaAmount(p)<1 then return reject('no mana') end
+  if F.prop(p,cd)>0 or F.prop(c,'CITY_EXHAUSTED_TURNS')>0 then return reject('cooldown') end
+  local array=GameInfo.Buildings.BUILDING_EXPLOSION_CIRCLE.Index
+  if not c:GetBuildings():HasBuilding(array) or c:GetBuildings():IsPillaged(array) then return reject('circle unavailable') end
+  local q=Map.GetPlot(tonumber(args.TargetX),tonumber(args.TargetY))
+  if not q or not F.aim(p,c,q,F.chomusuke(p)) then return reject('invalid target') end
+  local radius=F.radius(c)
+  if args.Radius and tonumber(args.Radius)~=radius then return reject('radius changed') end
+  local wars,legal,hits=F.blastWars(p,q,radius)
+  local confirmed=tostring(args.WarTargets or '')
+  if not legal or table.concat(wars,',')~=confirmed then
+    F.float(Locale.Lookup('LOC_KS_WAR_CHANGED'),q:GetX(),q:GetY())
+    return reject('war check legal='..tostring(legal)..' required='..table.concat(wars,',')..' confirmed='..confirmed)
   end
   local dip=p:GetDiplomacy()
   for _,target in ipairs(wars) do
     if not dip:IsAtWarWith(target) then dip:DeclareWarOn(target,WarTypes.SURPRISE_WAR,true) end
     if not dip:IsAtWarWith(target) then
       F.float(Locale.Lookup('LOC_KS_WAR_CHANGED'),q:GetX(),q:GetY())
-      return
+      return reject('war declaration failed')
     end
   end
   local cat=F.chomusuke(p)
   local freeCast=cat and F.prop(p,'CHOMUSUKE_STAGE')>=4 and F.prop(p,sleep)==0 and Game.GetRandNum(100,'KonoSuba recharge')<25
   p:SetProperty(cd,freeCast and 0 or 1); c:SetProperty('MEGUMIN_OVERCHARGE',false); F.mana(p)
-  F.each(q:GetX(),q:GetY(),radius,function(tile,d) F.safe('blast tile',strike,tile,d) end)
+  print('[KonoSuba] Explosion impact target='..q:GetX()..','..q:GetY()..' radius='..radius..' units='..#hits)
+  for _,hit in ipairs(hits) do F.safe('blast unit',hitUnit,hit) end
+  F.each(q:GetX(),q:GetY(),radius,function(tile) F.safe('blast tile',strike,tile) end)
   F.safe('exhaust',F.buff,c,'EXHAUST',2)
   local chants={'Explosion!!','吾名惠惠！爆裂魔法！','黑炎啊，化为灰烬吧！','红魔族最强之术——爆裂！'}
   local line=chants[1+Game.GetRandNum(#chants,'KonoSuba chant')]

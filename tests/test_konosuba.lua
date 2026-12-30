@@ -46,7 +46,7 @@ GameInfo.Features={}
 GameConfiguration={GetGameSpeedType=function() return 1 end}
 Game={GetRandNum=function() return 0 end}
 Players={[0]=p}
-PlayerManager={GetAliveMajors=function() return {p} end,GetAliveMinors=function() return {} end}
+PlayerManager={GetAlive=function() return {} end,GetAliveMajors=function() return {p} end,GetAliveMinors=function() return {} end}
 local role='AQUA'
 PlayerConfigurations={[0]={GetCivilizationTypeName=function() return 'CIVILIZATION_AXEL' end,GetLeaderTypeName=function() return 'LEADER_'..role end}}
 PlayersVisibility={[0]={IsVisible=function() return true end}}
@@ -255,13 +255,26 @@ function p:IsBarbarian() return false end
 local oldUnits=Units.GetUnitsInPlot
 local victims={}
 for owner=0,2 do
-  victims[owner]=obj{GetOwner=function() return owner end,GetType=function() return 'UNIT_WARRIOR' end,
-    GetDamage=function() return 0 end,ChangeDamage=function(self,n) self.damage=n end}
+  victims[owner]=obj{x=10+owner,GetOwner=function() return owner end,GetType=function() return 'UNIT_WARRIOR' end,
+    GetDamage=function(self) return self.damage or 0 end,ChangeDamage=function(self,n) self.damage=self:GetDamage()+n end}
 end
-local barbarian=obj{GetOwner=function() return 63 end,GetDamage=function() return 0 end,
+local barbarian=obj{GetOwner=function() return 63 end,GetDamage=function(self) return self.damage or 0 end,
   ChangeDamage=function(self,n) self.damage=n end}
+-- Duplicate plot/owner reports, a sparse plot list, and units missing from the plot API.
+local third=obj{x=15,damage=5,GetOwner=function() return 2 end,
+  GetDamage=function(self) return self.damage end,SetDamage=function(self,n) self.damage=n end}
+function third:GetID() return 99 end
+local escort=obj{x=12,GetOwner=function() return 2 end,GetDamage=function() return 0 end}
+function escort:GetID() return 42 end
+local roster=list{victims[1],victims[2],escort,third}
+UnitManager.Kill=function(u)
+  u.dead=true
+  if u==victims[2] then table.remove(roster,2) end
+end
+PlayerManager.GetAlive=function() return {{GetUnits=function() return roster end}} end
 function Units.GetUnitsInPlot(q)
-  if q:GetX()==13 and q:GetY()==0 then return {barbarian} end
+  if q:GetX()==13 and q:GetY()==0 then return {[0]=barbarian} end
+  if q:GetX()==12 then return {} end
   if q:GetY()~=0 then return {} end
   local v=victims[q:GetX()-10]
   return v and {v} or {}
@@ -288,7 +301,8 @@ assert(forts[15].population==4)
 assert(declared[1] and declared[3] and not declared[2])
 Map.GetPlotXYWithRangeCheck=oldPlot
 Units.GetUnitsInPlot=oldUnits
-assert(barbarian.damage==80)
+PlayerManager.GetAlive=function() return {} end
+assert(escort.dead and third.damage==35 and barbarian.damage==80)
 assert(victims[0].damage==50 and victims[1].damage==80 and victims[2].dead)
 checkGrowth(36)
 assert(forts[12].hp[1]==300 and forts[12].hp[2]==200 and forts[12].population==4)

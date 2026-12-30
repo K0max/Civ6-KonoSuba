@@ -89,6 +89,7 @@ local function impact()
   if not pending or not pending.args then return end
   local args=pending.args
   pending.args=nil
+  print('[KonoSuba] Explosion request city='..args.CityID..' target='..args.TargetX..','..args.TargetY..' radius='..args.Radius..' wars='..(args.WarTargets or 'none'))
   UI.RequestPlayerOperation(pending.player,PlayerOperations.EXECUTE_SCRIPT,args)
 end
 local function advance(dt)
@@ -131,7 +132,7 @@ local function confirmTarget(q)
   confirmation=args
   local dialog=PopupDialogInGame:new('KS_ConfirmExplosion')
   local wars,legal=F.blastWars(Players[owner],q,args.Radius)
-  args.WarTargets=table.concat(wars,',')
+  if #wars>0 then args.WarTargets=table.concat(wars,',') end
   local text=Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.TargetX,args.TargetY,args.Radius)
   if not legal then
     text=Locale.Lookup('LOC_KS_WAR_BLOCKED')
