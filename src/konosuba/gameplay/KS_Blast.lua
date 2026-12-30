@@ -122,6 +122,19 @@ end)
 -- Some rulesets report the same kill through both combat events.
 local casualties={}
 F.on(Events.TurnBegin,'cat_reset',function() casualties={} end)
+-- Read the engine's maximum again after combat, when movement has refreshed.
+local checkedGrowth={}
+local function logGrowth(p,cat,phase)
+  local kills=F.prop(p,'CHOMUSUKE_KILLS')
+  local combat=cat.GetCombat and cat:GetCombat() or 'unknown'
+  local moves=cat.GetMaxMoves and cat:GetMaxMoves() or 'unknown'
+  local bonus=0
+  local ability=cat:GetAbility()
+  for _,n in ipairs({1,2,4,8}) do
+    if ability and ability:GetAbilityCount('ABILITY_KS_CHOMUSUKE_HUNT_'..n)>0 then bonus=bonus+n end
+  end
+  print('[KonoSuba] Chomusuke '..phase..' kills='..kills..' combat='..combat..' maxMoves='..moves..' movementBonus='..bonus)
+end
 local function creditKill(owner,id,killer,killerID)
   if type(owner)~='number' or type(id)~='number' then return end
   if killer==nil or killerID==nil or owner==killer or not Players[owner] or F.role(killer)~='MEGUMIN' then return end
@@ -133,10 +146,8 @@ local function creditKill(owner,id,killer,killerID)
   casualties[key]=true
   p:SetProperty('CHOMUSUKE_KILLS',F.prop(p,'CHOMUSUKE_KILLS')+1)
   applyGrowth(p,cat)
-  local kills=F.prop(p,'CHOMUSUKE_KILLS')
-  local combat=cat.GetCombat and cat:GetCombat() or 'unknown'
-  local moves=cat.GetMaxMoves and cat:GetMaxMoves() or 'unknown'
-  print('[KonoSuba] Chomusuke kills='..kills..' combat='..combat..' maxMoves='..moves)
+  checkedGrowth[killer]=nil
+  logGrowth(p,cat,'kill')
 end
 -- Gameplay still exposes both combatants during delayed death.
 local function combatSide(owner,id,enemy,enemyID)
@@ -191,7 +202,14 @@ F.on(Events.PlayerTurnActivated,'cat_respawn',function(id)
     if not F.chomusuke(p) then spawn(p,true) end
   else
     local cat=F.chomusuke(p)
-    if cat then applyGrowth(p,cat); saveTraining(p,cat) end
+    if cat then
+      applyGrowth(p,cat)
+      saveTraining(p,cat)
+      if F.prop(p,'CHOMUSUKE_KILLS')>0 and checkedGrowth[id]~=cat:GetID() then
+        logGrowth(p,cat,'turn')
+        checkedGrowth[id]=cat:GetID()
+      end
+    end
   end
 end)
 local function grantFreeTechs(p)

@@ -179,6 +179,12 @@ local function checkGrowth(kills)
   assert(p.CHOMUSUKE_KILLS==kills and strength==3*kills and moves==math.min(kills,15))
 end
 checkGrowth(1)
+-- Reapply a missing movement ability on turn activation, without stacking.
+units[1].ab.ABILITY_KS_CHOMUSUKE_HUNT_1=0
+callbacks.PlayerTurnActivated(0)
+checkGrowth(1)
+callbacks.PlayerTurnActivated(0)
+checkGrowth(1)
 callbacks.OnCombatOccurred(63,3,0,0,-1,-1)
 checkGrowth(2)
 for i=4,17 do

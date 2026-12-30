@@ -46,6 +46,54 @@ def load_moments(db, xp):
                 )
 
 
+def check_chomusuke(db):
+    """Check permanent stats against the game's own modifier definitions."""
+    base = db.execute(
+        "SELECT Combat, BaseMoves FROM Units WHERE UnitType='UNIT_CHOMUSUKE'"
+    ).fetchone()
+    if base != (20, 4):
+        raise ValueError(f"Unexpected Chomusuke starting stats: {base}")
+
+    def effects(effect):
+        return sorted(
+            db.execute(
+                """
+            SELECT a.UnitAbilityType, CAST(v.Value AS INTEGER)
+            FROM UnitAbilities a
+            JOIN TypeTags t ON t.Type=a.UnitAbilityType
+            JOIN TypeTags u ON u.Tag=t.Tag AND u.Type='UNIT_CHOMUSUKE'
+            JOIN UnitAbilityModifiers USING(UnitAbilityType)
+            JOIN Modifiers USING(ModifierId)
+            JOIN DynamicModifiers USING(ModifierType)
+            JOIN ModifierArguments v USING(ModifierId)
+            WHERE a.Inactive=1 AND v.Name='Amount'
+            AND CollectionType='COLLECTION_OWNER' AND EffectType=?
+            AND a.UnitAbilityType GLOB 'ABILITY_KS_CHOMUSUKE*'
+        """,
+                (effect,),
+            )
+        )
+
+    melee = effects("EFFECT_ADJUST_UNIT_COMBAT_STRENGTH")
+    expected_melee = {
+        **{f"ABILITY_KS_CHOMUSUKE_STR_{1 << i}": 1 << i for i in range(31)},
+        "ABILITY_KS_CHOMUSUKE2": 15,
+        "ABILITY_KS_CHOMUSUKE3": 20,
+        "ABILITY_KS_CHOMUSUKE4": 25,
+    }
+    if melee != sorted(expected_melee.items()):
+        raise ValueError(f"Unexpected Chomusuke base strength effects: {melee}")
+    movement = effects("EFFECT_ADJUST_UNIT_MOVEMENT")
+    expected_movement = {
+        **{f"ABILITY_KS_CHOMUSUKE_HUNT_{n}": n for n in (1, 2, 4, 8)},
+        "ABILITY_KS_CHOMUSUKE2": 1,
+        "ABILITY_KS_CHOMUSUKE3": 1,
+    }
+    if movement != sorted(expected_movement.items()):
+        raise ValueError(f"Unexpected Chomusuke movement effects: {movement}")
+    print("Chomusuke base strength and movement effects OK")
+
+
 def check_governors(db, src):
     from .content.builder import base
 
@@ -247,31 +295,7 @@ def check(src=None):
                 """).fetchone()
                 if mana != ("RESOURCECLASS_STRATEGIC", 0, 0, 1, 1):
                     raise ValueError(f"Unexpected mana resource settings: {mana}")
-                # Validate what GetCombat reads, not just the Lua ability counters.
-                melee = dict(
-                    db.execute("""
-                    SELECT a.UnitAbilityType, CAST(v.Value AS INTEGER)
-                    FROM UnitAbilities a
-                    JOIN TypeTags t ON t.Type=a.UnitAbilityType
-                    JOIN TypeTags u ON u.Tag=t.Tag AND u.Type='UNIT_CHOMUSUKE'
-                    JOIN UnitAbilityModifiers USING(UnitAbilityType)
-                    JOIN Modifiers USING(ModifierId)
-                    JOIN DynamicModifiers USING(ModifierType)
-                    JOIN ModifierArguments v USING(ModifierId)
-                    WHERE a.Inactive=1 AND v.Name='Amount'
-                    AND CollectionType='COLLECTION_OWNER'
-                    AND EffectType='EFFECT_ADJUST_UNIT_COMBAT_STRENGTH'
-                    AND a.UnitAbilityType GLOB 'ABILITY_KS_CHOMUSUKE*'
-                """)
-                )
-                expected_melee = {
-                    **{f"ABILITY_KS_CHOMUSUKE_STR_{1 << i}": 1 << i for i in range(31)},
-                    "ABILITY_KS_CHOMUSUKE2": 15,
-                    "ABILITY_KS_CHOMUSUKE3": 20,
-                    "ABILITY_KS_CHOMUSUKE4": 25,
-                }
-                if melee != expected_melee:
-                    raise ValueError(f"Unexpected Chomusuke base strength effects: {melee}")
+                check_chomusuke(db)
                 defense = dict(
                     db.execute("""SELECT DistrictType, printf('%d/%d/%d', HitPoints, ZOC, CityStrengthModifier)
                         FROM Districts WHERE DistrictType IN ('DISTRICT_ADVENTURERS_GUILD','DISTRICT_ENCAMPMENT')""")
