@@ -28,8 +28,8 @@ def register():
     )
     loc(
         "KS_AIM",
-        "警告：爆炸半径 3 格，己方、友方和中立目标也会受伤！[NEWLINE]点击后选择射程内的可见单元格施放爆裂魔法（基础射程 12，3 阶及以上豆之助附近为 24，眼罩 +6，爆裂咏唱超载再 +6 最高 36）。左键选定目标后需确认发射，右键或 ESC 取消。",
-        "Warning! The 3-tile blast also hits your own, allied and neutral targets.[NEWLINE]Click to target a visible tile within range (base 12, 24 near Stage 3+ Chomusuke, +6 with Eyepatch, +6 with Chant Overcharge up to 36). Left-click to choose a target, then confirm; right-click or ESC to cancel.",
+        "警告：爆炸半径 3 格，己方、友方和中立目标也会受伤！[NEWLINE]点击后选择射程内的可见单元格施放爆裂魔法（基础射程 12，3 阶及以上豆之助附近为 24，眼罩 +6，爆裂咏唱超载再 +6 最高 36）。左键选定目标后需确认发射，再次点击法阵按钮或按 ESC 取消。",
+        "Warning! The 3-tile blast also hits your own, allied and neutral targets.[NEWLINE]Click to target a visible tile within range (base 12, 24 near Stage 3+ Chomusuke, +6 with Eyepatch, +6 with Chant Overcharge up to 36). Left-click to choose a target, then confirm; click the spell button again or press ESC to cancel.",
     )
     loc(
         "KS_CAST_BUILD",
@@ -41,7 +41,11 @@ def register():
         "请先修复本城的爆裂魔法阵。",
         "Repair this city's Explosion Magic Circle first.",
     )
-    loc("KS_CANCEL", "爆炸不分敌我 · 右键取消", "Friendly fire is on · RMB to cancel")
+    loc(
+        "KS_CANCEL",
+        "爆炸不分敌我 · 再次点击取消瞄准",
+        "Friendly fire is on · Click again to cancel aiming",
+    )
     loc(
         "KS_CONFIRM_TARGET",
         "向单元格（{1_X}，{2_Y}）发射爆裂魔法？[NEWLINE]半径 3 格内的单位、城市和改良设施都会受到波及，包括己方目标。",

@@ -102,6 +102,17 @@ local function testEffect()
   local function launch()
     Controls.Cast.click()
     local click={GetMessageType=function() return 1 end}
+    local over=true
+    UIManager={GetMousePos=function() return over and 10 or 100,10 end}
+    function Controls.Cast:GetScreenOffset() return 0,0 end
+    function Controls.Cast:GetSizeX() return 44 end
+    function Controls.Cast:GetSizeY() return 53 end
+    assert(ContextPtr.input({GetMessageType=function() return MouseEvents.RButtonUp end}))
+    assert(not ContextPtr.input(click))
+    Controls.Cast.click()
+    over=false
+    assert(not ContextPtr.input(click))
+    Controls.Cast.click()
     local before=requests
     assert(ContextPtr.input(click))
     assert(popup and not ContextPtr.frame and requests==before)

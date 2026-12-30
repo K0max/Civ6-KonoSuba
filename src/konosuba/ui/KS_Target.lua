@@ -149,8 +149,16 @@ end
 local function input(msg)
   if not selected or confirmation then return false end
   local event=msg:GetMessageType()
-  if event==MouseEvents.RButtonUp or (event==KeyEvents.KeyUp and msg:GetKey()==Keys.VK_ESCAPE) then update();return true end
+  -- Do not pass a right-click through to WorldInput (which deselects the city).
+  if event==MouseEvents.RButtonDown or event==MouseEvents.RButtonUp then return true end
+  if event==KeyEvents.KeyUp and msg:GetKey()==Keys.VK_ESCAPE then update();return true end
   if event==MouseEvents.LButtonUp then
+    -- The map cursor can still have a valid plot underneath the city action.
+    local mx,my=UIManager:GetMousePos()
+    local x,y=Controls.Cast:GetScreenOffset()
+    if mx>=x and mx<x+Controls.Cast:GetSizeX() and my>=y and my<y+Controls.Cast:GetSizeY() then
+      return false
+    end
     local i=UI.GetCursorPlotID()
     if targets[i] then
       confirmTarget(Map.GetPlotByIndex(i))

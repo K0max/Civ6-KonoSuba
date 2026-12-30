@@ -67,7 +67,7 @@
   - `Events.GoodyHutReward` 监听和真踩蘑菇额外 `+50` 金币与盗贼额外 `+25` 金币，通过 `F.float(...)` 经由 `ExposedMembers.KS_Float` 桥接至 UI 层安全触发飘字提醒。
   - `Events.TurnBegin` 计算巴尼尔负宜居度与厌战转金币/文化、芸芸按盟友数阶梯加成、露娜 6 格内公会赏金翻倍与厌战补偿。
 - **随机与本地化**：所有随机逻辑统一使用 `Game.GetRandNum()`；`KS_Text.xml` 同时提供 `zh_Hans_CN` 与 `en_US` 文本。
-- **施法界面**（`KS_Target.xml` / `KS_Target.lua`）通过 `AddUserInterfaces` 加载，将圆形按钮挂到 `/InGame/CityPanel/ActionStack`。原版顶栏显示魔力库存，按钮提示显示库存和冷却。法阵未建或遭劫掠时禁用并提示原因。点击高亮 **`12 / 24 / 30 / 36`** 格射程地块，左键选点后弹出发射确认框，可重新选点。确认发射后由 `KS_Explosion.lua` 播放目标地块特效，在光柱命中时调用 `UI.RequestPlayerOperation(..., PlayerOperations.EXECUTE_SCRIPT, { OnStart = "MeguminCastExplosion", CityID = ..., TargetX = ..., TargetY = ... })`。
+- **施法界面**（`KS_Target.xml` / `KS_Target.lua`）通过 `AddUserInterfaces` 加载，将圆形按钮挂到 `/InGame/CityPanel/ActionStack`。原版顶栏显示魔力库存，按钮提示显示库存和冷却。法阵未建或遭劫掠时禁用并提示原因。进入瞄准后再次点击法阵按钮或按 ESC 取消，右键不退出。左键点击射程内的高亮地块弹出发射确认框，可重新选点。确认发射后由 `KS_Explosion.lua` 播放目标地块特效，在光柱命中时调用 `UI.RequestPlayerOperation(..., PlayerOperations.EXECUTE_SCRIPT, { OnStart = "MeguminCastExplosion", CityID = ..., TargetX = ..., TargetY = ... })`。
 
 ## 5. 实际产物与源码目录
 - **Generated Database (`SQL/XML`)**：`KS_Civ.sql`、`KS_Config.sql`、`KS_Leaders.sql`、`KS_Governors.sql`、`KS_Projects.sql`、`KS_Relics.sql`、`KS_Text.xml`
