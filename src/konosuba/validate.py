@@ -10,8 +10,14 @@ from . import content as f
 def validate(src):
     info = ET.parse(src / "konosuba.modinfo")
     files = [r.text for r in info.findall("./Files/File")]
+    # These two stock wildcard includes require specific basenames.
+    extensions = {"TechAndCivicUnlockables_KonoSuba.lua", "EndGameMenu_KonoSuba.lua"}
     for name in files:
-        if name.endswith((".xml", ".lua", ".sql")) and not name.startswith(("KS_", "Axel_")):
+        if (
+            name.endswith((".xml", ".lua", ".sql"))
+            and name not in extensions
+            and not name.startswith(("KS_", "Axel_"))
+        ):
             raise ValueError(f"Unprefixed gameplay resource risks a game file collision: {name}")
     actions = {
         r.text
@@ -49,6 +55,12 @@ def validate(src):
                 left, top, right, bottom = img.getbbox()
                 if left < 24 or right > 488 or top < 64 or bottom > 992:
                     raise ValueError(f"Clipped leader artwork: {panel}")
+            result = src / f"Textures/Leaders/KS_Result_{code}.dds"
+            verify_dds(result, (512, 720))
+            with Image.open(result) as img:
+                left, top, right, bottom = img.getbbox()
+                if left < 44 or top < 20 or right > 468 or bottom > 700:
+                    raise ValueError(f"Clipped results artwork: {result}")
         icons = ET.parse(src / "Axel_Icons.xml")
         atlas = icons.findall("./IconTextureAtlases/Row")
         if {int(a.get("IconSize")) for a in atlas} != set(SIZES):
@@ -80,7 +92,9 @@ def validate(src):
                 n for n in files if n.endswith(".dds") and ("Textures/Icons/" in n or prefix in n)
             }
             if phase == "InGameActions":
-                required.update(n for n in files if n.startswith("Textures/Governors/"))
+                required.update(
+                    n for n in files if n.startswith(("Textures/Governors/", "Textures/Leaders/"))
+                )
                 sql = (src / "KS_Moments.sql").read_text("utf8")
                 if "KS_Governors.sql" in files:
                     sql += (src / "KS_Governors.sql").read_text("utf8")

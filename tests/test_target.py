@@ -13,28 +13,51 @@ class TargetTest(unittest.TestCase):
             src = Path(tmp)
             render(src, include_media=False)
             info = ET.parse(src / "konosuba.modinfo")
-            props = info.find("./FrontEndActions/ReplaceUIScript/Properties")
-            self.assertEqual(props.findtext("LuaContext"), "LoadScreen")
+            loader = "TechAndCivicUnlockables_KonoSuba.lua"
+            for phase in ("FrontEndActions", "InGameActions"):
+                self.assertIn(loader, [e.text for e in info.findall(f"./{phase}/ImportFiles/File")])
             lua = validate(src)
+            # The wildcard include runs before Civ6Common defines either trait getter.
             lua.execute("""
-                function include(name) assert(name=="LoadScreen") end
-                function GetLeaderUniqueTraits() return {},{"cat"},{{Type="DISTRICT_AXIS_CHURCH"}} end
-                function GetCivilizationUniqueTraits()
-                  return {},{{Type="UNIT_AXEL_THIEF"},{Type="UNIT_AXEL_THIEF_RANGER"},{Type="UNIT_CRIMSON_MAGE_I"},{Type="UNIT_CRIMSON_MAGE_II"},{Type="UNIT_CRIMSON_MAGE"}},{{Type="DISTRICT_ADVENTURERS_GUILD"},{Type="DISTRICT_AXEL_TAVERN"}}
-                end
+                Controls={}
+                LuaEvents={Lower_State_Transition={Add=function(fn) transition=fn end}}
+                Events={LoadScreenContentReady={Add=function(fn) ready=fn end}}
             """)
-            lua.execute((src / props.findtext("LuaReplace")).read_text("utf8"))
+            script = (src / loader).read_text("utf8")
+            lua.execute(script)
+            lua.execute("assert(not ready and not transition); Controls.FeaturesStack={}")
+            lua.execute(script)
             lua.execute("""
+                function GetLeaderUniqueTraits()
+                  return {},{},{{Type="DISTRICT_AXIS_CHURCH"}}
+                end
+                function GetCivilizationUniqueTraits(civ)
+                  local units={}
+                  local function add(t) units[#units+1]={Type=t} end
+                  if civ=="CIVILIZATION_AXEL" then
+                    for _,suffix in ipairs({"","_SKIRMISHER","_RANGER","_SPEC_OPS"}) do
+                      add("UNIT_AXEL_THIEF"..suffix)
+                    end
+                  else
+                    add("UNIT_OTHER")
+                  end
+                  for _,suffix in ipairs({"_I","_II",""}) do add("UNIT_CRIMSON_MAGE"..suffix) end
+                  return {},units,{{Type="DISTRICT_ADVENTURERS_GUILD"},{Type="DISTRICT_AXEL_TAVERN"}}
+                end
+                transition("LoadScreen")
+                local installed=GetCivilizationUniqueTraits
+                ready()
+                assert(installed==GetCivilizationUniqueTraits)
                 local _,u,b=GetLeaderUniqueTraits()
                 local _,cu,cb=GetCivilizationUniqueTraits("CIVILIZATION_AXEL")
-                assert(u[1]=="cat" and cu[1].Type=="UNIT_AXEL_THIEF" and cu[2].Type=="UNIT_CRIMSON_MAGE_I" and #cu==5)
+                assert(#u==0 and cu[1].Type=="UNIT_AXEL_THIEF" and cu[2].Type=="UNIT_CRIMSON_MAGE_I" and #cu==5)
                 assert(cu[3].Description=="LOC_KS_LOADING_DISTRICT_AXIS_CHURCH")
                 assert(cu[4].Description=="LOC_KS_LOADING_DISTRICT_ADVENTURERS_GUILD")
                 assert(cu[5].Description=="LOC_KS_LOADING_DISTRICT_AXEL_TAVERN")
                 assert(#b==0 and #cb==0)
                 _,u,b=GetLeaderUniqueTraits()
                 _,cu,cb=GetCivilizationUniqueTraits("CIVILIZATION_CHINA")
-                assert(#u==1 and #b==1 and #cu==2 and #cb==2 and not cb[1].Description)
+                assert(#b==1 and #cu==2 and cu[1].Type=="UNIT_OTHER" and #cb==2 and not cb[1].Description)
             """)
 
     def test_target(self):

@@ -127,19 +127,16 @@ def render(out: Path, *, include_media=True, custom_governors=True):
             action(
                 "Update" + k, ["Axel_Icons.xml" if k == "Icons" and media else "KS_" + k + ".xml"]
             )
+        loader = "TechAndCivicUnlockables_KonoSuba.lua"
         if phase == "FrontEnd":
-            script = "KS_LoadScreen.lua"
-            override = E.SubElement(root, "ReplaceUIScript", id="KS_LoadScreen")
-            props = E.SubElement(override, "Properties")
-            E.SubElement(props, "LuaContext").text = "LoadScreen"
-            E.SubElement(props, "LuaReplace").text = script
             action(
                 "ImportFiles",
-                [script]
+                [loader]
                 + [
                     n
                     for n in runtime
                     if "FALLBACK_NEUTRAL_" not in n
+                    and "KS_Result_" not in n
                     and "Textures/Governors/" not in n
                     and "Textures/Spells/" not in n
                     and "Textures/Moments/" not in n
@@ -152,9 +149,9 @@ def render(out: Path, *, include_media=True, custom_governors=True):
                     "KS_" + k + ".lua"
                     for k in ["Rules", "Thief", "Aqua", "Blast", "Council", "Battles"]
                 ]
-                + ["KS_Target.lua", "KS_Explosion.lua"]
-                + (["KS_Diplomacy.lua"] if media else [])
-                + [n for n in runtime if "KS_Setup_" not in n],
+                + [loader, "KS_Target.lua", "KS_Explosion.lua"]
+                + (["KS_Diplomacy.lua", "EndGameMenu_KonoSuba.lua"] if media else [])
+                + runtime,
             )
             action("AddGameplayScripts", ["KS_Core.lua"])
             action("AddUserInterfaces", ["KS_Target.xml"] + (["KS_Diplomacy.xml"] if media else []))

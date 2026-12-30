@@ -212,6 +212,13 @@ def make_art(out, source, moment_images):
                 figure = ImageOps.contain(trimmed, (448, 900), Image.Resampling.LANCZOS)
                 panel.alpha_composite(figure, ((512 - figure.width) // 2, 984 - figure.height))
                 save_dds(panel, out / "Textures/Leaders" / f"KS_Setup_{code}.dds")
+                # The results screen uses natural texture dimensions at the right of the text.
+                compact = Image.new("RGBA", (512, 720))
+                result = ImageOps.contain(trimmed, (424, 680), Image.Resampling.LANCZOS)
+                compact.alpha_composite(
+                    result, ((512 - result.width) // 2, (720 - result.height) // 2)
+                )
+                save_dds(compact, out / "Textures/Leaders" / f"KS_Result_{code}.dds")
                 full = Image.new("RGBA", (1024, 1024))
                 body = ImageOps.contain(trimmed, (980, 996), Image.Resampling.LANCZOS)
                 full.alpha_composite(body, ((1024 - body.width) // 2, 1024 - body.height))

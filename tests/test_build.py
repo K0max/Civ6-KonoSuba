@@ -255,6 +255,35 @@ class BuildTest(unittest.TestCase):
                 self.assertIn(f"Portrait='KS_Setup_{code}.dds'", config)
                 self.assertIn("ForegroundImage='" + image + "'", leaders)
 
+        if "Axel_Icons.xml" in self.files:
+            lua = validate(self.src)
+            lua.execute("""
+                width,height=1280,800
+                UIManager={GetScreenSizeVal=function() return width,height end}
+                local p={}
+                Controls={PlayerPortrait=p}
+                function p:SetTexture(t) self.texture=t end
+                function p:SetOffsetVal(x,y) self.x,self.y=x,y end
+                function p:ReprocessAnchoring() end
+                function Resize() p:SetOffsetVal(-420,math.min(0,height-1024)) end
+                function View(data) p:SetTexture(data.PlayerPortrait);Resize() end
+            """)
+            lua.execute((self.src / "EndGameMenu_KonoSuba.lua").read_text("utf8"))
+            lua.execute("""
+                local p=Controls.PlayerPortrait
+                View({PlayerPortrait='FALLBACK_NEUTRAL_AQUA.dds'})
+                assert(p.texture=='KS_Result_AQUA.dds' and p.y==40)
+                assert(width/2+512+p.x+512<=width)
+                width,height=1920,1080
+                Resize()
+                assert(p.texture=='KS_Setup_AQUA.dds' and p.y==28)
+                width,height=1280,720
+                Resize()
+                assert(p.texture=='KS_Result_AQUA.dds' and p.y==0)
+                View({PlayerPortrait='OTHER_LEADER_NEUTRAL'})
+                assert(p.texture=='OTHER_LEADER_NEUTRAL' and p.y==-304)
+            """)
+
     def test_backup(self):
         mods = self.root / "Mods"
         deploy(self.src, self.files, mods)

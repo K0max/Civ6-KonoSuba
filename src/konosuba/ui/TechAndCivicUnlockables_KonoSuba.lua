@@ -1,9 +1,9 @@
--- Retain the stock screen and its event handlers. Both item loops use the same
--- template, but only the second forces the icon to 38 px at a fixed origin.
-include("LoadScreen")
+-- LoadScreen -> Civ6Common -> ToolTipHelper -> TechAndCivicUnlockables_*.
+-- The wildcard runs before Civ6Common defines the trait getters. OnShow sends
+-- Lower_State_Transition before the stock LoadScreenContentReady handler runs.
+if not Controls or not Controls.FeaturesStack then return end
 
-local leaderTraits=GetLeaderUniqueTraits
-local civTraits=GetCivilizationUniqueTraits
+local leaderTraits,civTraits
 local leaderBuildings
 
 local function appendItem(units,item)
@@ -14,13 +14,13 @@ local function appendItem(units,item)
   table.insert(units,item)
 end
 
-function GetLeaderUniqueTraits(...)
+local function leaderItems(...)
   local abilities,units,buildings=leaderTraits(...)
   leaderBuildings=buildings
   return abilities,units,buildings
 end
 
-function GetCivilizationUniqueTraits(civ,...)
+local function civilizationItems(civ,...)
   local abilities,units,buildings=civTraits(civ,...)
   local first=leaderBuildings
   leaderBuildings=nil
@@ -37,7 +37,10 @@ function GetCivilizationUniqueTraits(civ,...)
     if not family or not seen[family] then unique[#unique+1]=item end
     if family then seen[family]=true end
   end
-  if units then units=unique end
+  if units and #unique<#units then
+    print('[KonoSuba] LoadScreen '..civ..' unit entries: '..#units..' -> '..#unique)
+    units=unique
+  end
   if civ~='CIVILIZATION_AXEL' or not units or not buildings then
     return abilities,units,buildings
   end
@@ -50,3 +53,14 @@ function GetCivilizationUniqueTraits(civ,...)
   for _,item in ipairs(buildings) do appendItem(units,item) end
   return abilities,units,{}
 end
+
+local function install()
+  if civTraits or not GetLeaderUniqueTraits or not GetCivilizationUniqueTraits then return end
+  leaderTraits,civTraits=GetLeaderUniqueTraits,GetCivilizationUniqueTraits
+  GetLeaderUniqueTraits,GetCivilizationUniqueTraits=leaderItems,civilizationItems
+  print('[KonoSuba] LoadScreen trait filter installed')
+end
+LuaEvents.Lower_State_Transition.Add(function(name)
+  if name=='LoadScreen' then install() end
+end)
+Events.LoadScreenContentReady.Add(install)

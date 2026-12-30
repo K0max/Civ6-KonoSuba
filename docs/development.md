@@ -44,6 +44,14 @@
 | 总督调任后加成未移除 | [governors.py](../src/konosuba/content/governors.py) 中的晋升与修正器 | [KS_Council.lua](../src/konosuba/gameplay/KS_Council.lua) 中按回合更新的状态 |
 | 施法按钮没有出现 | [KS_Target.xml](../src/konosuba/ui/KS_Target.xml) 与 [KS_Target.lua](../src/konosuba/ui/KS_Target.lua) | 界面上下文的可见性、当前领袖和城市选择，参见[界面模拟测试](../tests/test_target.lua) |
 
+## 加载页和结算页
+
+原版 `LoadScreen.lua` 在 `LoadScreenContentReady` 时合并领袖和文明的特色条目。`Civ6Common.lua` 会遍历 `GameInfo.Units`，每个匹配文明特性的单位 ID 都会生成一项。同名、共用图标和已过时的生产条目仍会列出。
+
+加载页通过 `Civ6Common → ToolTipHelper → TechAndCivicUnlockables` 加载以 `TechAndCivicUnlockables_` 开头的脚本。[加载页扩展](../src/konosuba/ui/TechAndCivicUnlockables_KonoSuba.lua) 在此时注册监听，等原版特性查询函数定义完毕后才安装过滤器。它仅在含有 `FeaturesStack` 的页面运行，保留每个职业的首条记录，不改生产和科技数据。检查 `Lua.log` 中的 `LoadScreen trait filter installed` 和 `LoadScreen CIVILIZATION_AXEL unit entries: 7 -> 2`，可以区分脚本未执行和过滤结果错误。
+
+原版 `EndGameMenu.lua` 在初始化前加载 `EndGameMenu_*`。它读取和加载页相同的 `LoadingInfo.ForegroundImage`，但按纹理原始尺寸从画面中心向右 92 个界面单位开始绘制。[结算页扩展](../src/konosuba/ui/EndGameMenu_KonoSuba.lua) 只替换本模组四位领袖的结算图。低于 1024 的界面高度使用 512 × 720 的专用图，其余使用 512 × 1024 的选人图。排查高分辨率问题时以 `Lua.log` 的 `EndGameMenu portrait` 记录为准，界面缩放会改变逻辑尺寸。
+
 ## 验证改动
 
 先运行 `uv run --locked konosuba check` 和自动化测试。有本机游戏缓存时，再运行 `uv run --locked konosuba verify`。数据库校验能检查记录和关联关系，地图渲染、输入响应及游戏事件顺序仍需[实机验证](testing.md)。具体命令与部署路径见[贡献指南](../CONTRIBUTING.md)。
