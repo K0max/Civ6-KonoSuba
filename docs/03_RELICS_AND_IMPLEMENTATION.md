@@ -9,7 +9,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `RELIC_AXIS_SOAP` | 阿克西斯教的肥皂与入教书 | `+6` 信仰 | `+4` | 放置该遗物的城市传教压力 `+15%` | 阿库娅首次完成 `PROJECT_AXIS_PROSELYTIZE` |
 | `RELIC_CHUNCHUNMARU` | 圣剑「啾啾丸」 | `+3` 文化、`+2` 信仰 | `+6` | 放置该遗物的城市 `+2` 金币、`+1` 宜居度 | 首座冒险者公会建成时免费赠送，每位玩家限一次 |
-| `RELIC_MEGUMIN_EYEPATCH` | 惠惠的眼罩 | `+5` 文化 | `+10` | **惠惠爆裂魔法射程 `+6` 格**（基础 `12`→`18`，豆之助延伸 `24`→`30`，叠加咏唱超载最高 `36`） | 惠惠首次发射爆裂魔法 |
+| `RELIC_MEGUMIN_EYEPATCH` | 惠惠的眼罩 | `+5` 文化 | `+10` | **惠惠爆裂魔法射程 `+6` 格**（基础 `12`→`18`，叠加本城咏唱时为 `24`） | 惠惠首次发射爆裂魔法 |
 | `RELIC_CHRIS_PANTIES` | 克里斯的胖次 | `+4` 金币 | `+12` | 每回合外交支持 `-1`（外交吐槽） | 和真间谍首次成功偷窃巨作/虹吸资金 |
 | `RELIC_WIZ_JUNK` | 维兹魔道具店的神奇废品 | `+3` 科技、`+2` 文化 | `+4` | 放置该遗物的城市建筑维护费 `-20%`（Lua 每回合返还金币） | 维兹点出终极晋升 |
 | `RELIC_VANIR_MASK` | 巴尼尔的假面 | `+3` 信仰、`+4` 金币 | `+8` | 外交能见度 `+1` | 巴尼尔点出终极晋升 |
@@ -46,13 +46,13 @@
 - `RESOURCE_KS_MANA` 注册在 `Resources` 和 `Resource_Consumption` 中。库存上限为 1，由游戏资源系统保存，不在地图上生成。
 - `MEGUMIN_EXPLOSION_CD` (`integer`)：爆裂魔法剩余冷却回合数（`0` 时 `RESOURCE_KS_MANA = 1`）。
 - `MEGUMIN_HAS_FIRED` (`boolean`)：是否已首次发射爆裂魔法。
-- `MEGUMIN_OVERCHARGE` (`boolean`)：完成 `PROJECT_MEGUMIN_CHANT` 后为 `true`，下一次爆裂魔法射程额外 **`+6` 格**（发射后重置为 `false`）。
 - `CHOMUSUKE_SLEEP_TURNS` (`integer`)：豆之助假死回首都后虚弱休眠剩余回合数（`1~3` 阶 `3` 回合，`4` 阶 `2` 回合，期间移动力锁定为 `0`、每回合回血 `30`）。
 - `CHOMUSUKE_STAGE` (`integer`)：豆之助当前进化阶段（`1~4`，仅取玩家自身**市政树时代**）。
 - `CHOMUSUKE_KILLS` 记录豆之助亲自击杀的敌方单位数。永久近战战斗力加成为 `3 × 击杀数`，不设玩法上限。永久移动力加成为 `min(击杀数, 15)`。
 - `AXEL_OWNED_RELICS` (`string`)：已发放专属遗物 ID 的逗号分隔列表，防止重复抽取。
 
 ### 3.2 City 级
+- `MEGUMIN_OVERCHARGE` 记录本城是否已完成爆裂咏唱。仅本城下次成功发射时消耗，射程 +6 格，伤害及宣战检测半径从 2 格扩大到 3 格。
 - `CITY_EXHAUSTED_TURNS` (`integer`)：惠惠发射城市剩余趴地回合数。
 - `CITY_PURIFICATION_DEBUFF` (`integer`)：阿库娅净化奢侈品后的金币减益剩余回合数。
 - `CITY_BANQUET_BUFF` (`integer`)：阿库娅花鸟风月宜居度增益剩余回合数。

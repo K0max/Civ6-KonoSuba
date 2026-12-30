@@ -28,9 +28,9 @@
 在编辑器中搜索 `MEGUMIN_CHANT`，沿下面的顺序阅读项目定义、事件处理和测试。
 
 1. 在 [projects.py](../src/konosuba/content/projects.py) 搜索 `MEGUMIN_CHANT`。该条目设置名称、领袖、造价和区域。注册循环拼出 `PROJECT_MEGUMIN_CHANT`，并为惠惠的项目设置前置建筑。
-2. 在 [KS_Core.lua](../src/konosuba/gameplay/KS_Core.lua) 找到 `CityProjectCompleted`。处理函数排除取消的项目，确认领袖和城市，再重置冷却并写入 `MEGUMIN_OVERCHARGE`。
-3. [KS_Rules.lua](../src/konosuba/gameplay/KS_Rules.lua) 根据超载状态计算射程。[KS_Target.lua](../src/konosuba/ui/KS_Target.lua) 用它高亮目标，[KS_Blast.lua](../src/konosuba/gameplay/KS_Blast.lua) 在结算前再次验证目标，成功后消耗超载。
-4. 在 [test_konosuba.lua](../tests/test_konosuba.lua) 搜索同一项目 ID，查看如何模拟项目完成、射程变化和施法后的状态。
+2. 在 [KS_Core.lua](../src/konosuba/gameplay/KS_Core.lua) 找到 `CityProjectCompleted`。处理函数排除取消的项目，确认领袖和城市，再重置冷却并在项目所在城市写入 `MEGUMIN_OVERCHARGE`。
+3. [KS_Rules.lua](../src/konosuba/gameplay/KS_Rules.lua) 根据本城超载状态计算射程和爆炸半径。[KS_Target.lua](../src/konosuba/ui/KS_Target.lua) 用它高亮目标，[KS_Blast.lua](../src/konosuba/gameplay/KS_Blast.lua) 在结算前再次验证目标，成功后消耗超载。
+4. 在 [test_konosuba.lua](../tests/test_konosuba.lua) 搜索同一项目 ID，查看如何模拟项目完成、射程与半径变化和施法后的状态。
 
 第一次提交可以只改项目造价。同步更新[领袖设计](01_LEADERS.md)，重新构建并检查 `KS_Projects.sql` 中的 `Cost`。若要改变超载射程，再同步调整共享规则、双语说明和测试断言。
 

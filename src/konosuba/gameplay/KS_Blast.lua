@@ -330,7 +330,9 @@ function F.cast(id,args)
   if not c:GetBuildings():HasBuilding(array) or c:GetBuildings():IsPillaged(array) then return end
   local q=Map.GetPlot(args.TargetX,args.TargetY)
   if not q or not F.aim(p,c,q,F.chomusuke(p)) then return end
-  local wars,legal=F.blastWars(p,q)
+  local radius=F.radius(c)
+  if args.Radius and args.Radius~=radius then return end
+  local wars,legal=F.blastWars(p,q,radius)
   if not legal or table.concat(wars,',')~=(args.WarTargets or '') then
     F.float(Locale.Lookup('LOC_KS_WAR_CHANGED'),q:GetX(),q:GetY())
     return
@@ -345,8 +347,8 @@ function F.cast(id,args)
   end
   local cat=F.chomusuke(p)
   local freeCast=cat and F.prop(p,'CHOMUSUKE_STAGE')>=4 and F.prop(p,sleep)==0 and Game.GetRandNum(100,'KonoSuba recharge')<25
-  p:SetProperty(cd,freeCast and 0 or 1); p:SetProperty('MEGUMIN_OVERCHARGE',false); F.mana(p)
-  F.each(q:GetX(),q:GetY(),3,function(tile,d) F.safe('blast tile',strike,tile,d) end)
+  p:SetProperty(cd,freeCast and 0 or 1); c:SetProperty('MEGUMIN_OVERCHARGE',false); F.mana(p)
+  F.each(q:GetX(),q:GetY(),radius,function(tile,d) F.safe('blast tile',strike,tile,d) end)
   F.safe('exhaust',F.buff,c,'EXHAUST',2)
   local chants={'Explosion!!','吾名惠惠！爆裂魔法！','黑炎啊，化为灰烬吧！','红魔族最强之术——爆裂！'}
   local line=chants[1+Game.GetRandNum(#chants,'KonoSuba chant')]

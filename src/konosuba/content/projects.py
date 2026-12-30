@@ -66,8 +66,8 @@ def register():
             60,
             cc,
             {},
-            "需要本城建成爆裂魔法阵。完成后立即恢复 1 点爆裂魔力，并为下一次爆裂魔法附加“魔力超载”效果（射程额外 +6 单元格，最高可达 36 单元格，发射后消耗）。",
-            "Requires an Explosion Magic Circle in this city. Upon completion, immediately restores 1 Explosion Mana and grants Overcharge (+6 range on your next Explosion cast, up to 36 tiles; consumed on cast).",
+            "需要本城建成爆裂魔法阵。立即恢复 1 点爆裂魔力。本城下一次爆裂魔法射程 +6 格，爆炸半径由 2 格扩大至 3 格。重复咏唱不叠加。",
+            "Requires an Explosion Magic Circle. Restores 1 Mana. The next Explosion from this city gains +6 range and a blast radius of 3 tiles instead of 2. Does not stack.",
         ),
         (
             "DARKNESS_CHARITY",

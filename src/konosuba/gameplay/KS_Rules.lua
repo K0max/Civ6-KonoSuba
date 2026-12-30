@@ -11,7 +11,11 @@ function KS.debt(balance,debt,full)
   return balance-paid,debt-paid
 end
 function KS.damage(distance) return ({[0]=100,80,50,30})[distance] or 0 end
-function KS.range(spotter,lens,overcharge) return (spotter and 24 or 12)+(lens and 6 or 0)+(overcharge and 6 or 0) end
+function KS.radius(city) return city:GetProperty('MEGUMIN_OVERCHARGE')==true and 3 or 2 end
+function KS.range(p,city)
+  local lens=string.find(p:GetProperty('AXEL_OWNED_RELICS') or '','RELIC_MEGUMIN_EYEPATCH',1,true)
+  return 12+(lens and 6 or 0)+(KS.radius(city)==3 and 6 or 0)
+end
 function KS.prop(o,k) return o:GetProperty(k) or 0 end
 function KS.dec(o,k,n)
   local v=math.max(0,KS.prop(o,k)-(n or 1))
@@ -28,11 +32,65 @@ function KS.chomusuke(p)
     if u:GetType()==GameInfo.Units.UNIT_CHOMUSUKE.Index then return u end
   end
 end
+local function promoted(cat,name)
+  local row=GameInfo.UnitPromotions[name]
+  return row and cat:GetExperience():HasPromotion(row.Index)
+end
+function KS.catSight(p,cat)
+  local base=GameInfo.Units.UNIT_CHOMUSUKE.BaseSightRange
+  return base+(KS.prop(p,'CHOMUSUKE_STAGE')>=2 and 1 or 0)+(promoted(cat,'PROMOTION_SPYGLASS') and 1 or 0)
+end
+
+-- Player visibility combines all sources. Trace the cat's own sight line
+-- using the two hex directions toward the target, including across map seams.
+local function step(tile,dir)
+  return Map.GetAdjacentPlot(tile:GetX(),tile:GetY(),dir)
+end
+local function clearSight(cat,target,n)
+  if n<=1 then return true end
+  local origin=Map.GetPlot(cat:GetX(),cat:GetY())
+  local height=GameInfo.Terrains[origin:GetTerrainType()].SightModifier
+  local sentry=promoted(cat,'PROMOTION_SENTRY')
+  local first,second
+  for dir=0,5 do
+    local tile=step(origin,dir)
+    if tile and KS.distance(tile,target)==n-1 then
+      if first then second=dir; break end
+      first=dir
+    end
+  end
+  if not first then return false end
+  local count,pos=0,origin
+  while count<n do
+    local nextTile=step(pos,first)
+    if not nextTile or KS.distance(nextTile,target)~=n-count-1 then break end
+    count,pos=count+1,nextTile
+  end
+  -- A ray on a hex edge may pass on either side of the obstruction.
+  local function trace(bias)
+    local tile,taken=origin,0
+    for i=1,n-1 do
+      local useFirst=math.floor(i*count/n+bias)>taken
+      if useFirst then taken=taken+1 end
+      tile=step(tile,useFirst and first or second)
+      if not tile then return false end
+      local terrain=GameInfo.Terrains[tile:GetTerrainType()]
+      local featureID=tile:GetFeatureType()
+      local feature=featureID>=0 and GameInfo.Features[featureID]
+      local cover=feature and not sentry and feature.SightThroughModifier or 0
+      if terrain.SightThroughModifier+cover>height then return false end
+    end
+    return true
+  end
+  return trace(0.5) or (second~=nil and trace(0.4999))
+end
 function KS.aim(p,city,target,cat)
-  local spot=cat and KS.prop(p,'CHOMUSUKE_STAGE')>=3 and KS.distance(cat,target)<=3
-  local lens=string.find(p:GetProperty('AXEL_OWNED_RELICS') or '','RELIC_MEGUMIN_EYEPATCH',1,true)
-  local over=p:GetProperty('MEGUMIN_OVERCHARGE')==true
-  return KS.distance(city,target)<=KS.range(spot,lens,over) and PlayersVisibility[p:GetID()]:IsVisible(target:GetX(),target:GetY())
+  if KS.distance(city,target)<=KS.range(p,city) then return true end
+  if not cat then return false end
+  local distance=KS.distance(cat,target)
+  return distance<=KS.catSight(p,cat)
+    and PlayersVisibility[p:GetID()]:IsVisible(target:GetX(),target:GetY())
+    and clearSight(cat,target,distance)
 end
 function KS.each(x,y,r,fn)
   local seen={}
@@ -50,7 +108,7 @@ function KS.manaAmount(p)
 end
 
 -- Use the same sorted list for the preview and the authoritative impact check.
-function KS.blastWars(p,q)
+function KS.blastWars(p,q,radius)
   local dip=p:GetDiplomacy()
   local seen,targets={},{}
   local function consider(id)
@@ -61,7 +119,7 @@ function KS.blastWars(p,q)
     if p.GetTeam and p:GetTeam()==other:GetTeam() then return end
     table.insert(targets,id)
   end
-  KS.each(q:GetX(),q:GetY(),3,function(tile)
+  KS.each(q:GetX(),q:GetY(),radius,function(tile)
     consider(tile:GetOwner())
     for _,unit in ipairs(Units.GetUnitsInPlot(tile)) do consider(unit:GetOwner()) end
   end)

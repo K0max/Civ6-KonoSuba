@@ -72,24 +72,33 @@ local function testEffect()
   Players[1]={IsMajor=function() return true end}
   PlayerConfigurations[1]={GetCivilizationDescription=function() return 'France' end}
   function city:GetID() return 9 end
-  KS.chomusuke=function() return nil end
-  KS.each=function(_,_,_,fn) fn(tile) end
-  KS.aim=function() return true end
+  local cat={GetX=function() return 60 end,GetY=function() return 1 end}
+  local distant={GetX=cat.GetX,GetY=cat.GetY,GetIndex=function() return 72 end}
+  KS.chomusuke=function() return cat end
+  GameInfo.Units={UNIT_CHOMUSUKE={BaseSightRange=3}}
+  GameInfo.UnitPromotions={}
+  PlayersVisibility={[0]={IsVisible=function() return true end}}
+  KS.each=function(x,_,r,fn)
+    if x==60 then assert(r==3); fn(distant)
+    elseif x==1 then assert(r==12); fn(tile)
+    else assert(r==2); fn(tile) end
+  end
+
   PlayerOperations={EXECUTE_SCRIPT=4}
   MouseEvents={LButtonUp=1,RButtonUp=2}
   KeyEvents={KeyUp=3}
-  Map={GetPlotByIndex=function() return tile end}
+  Map={GetPlotByIndex=function() return tile end,GetPlotDistance=function(x,_,a) return math.abs(x-a) end}
   UI.GetCursorPlotID=function() return 17 end
   UI.GridToWorld=function(x,y) return x*10,y*10,0 end
   UI.GetColorValue=function() return 0 end
   UI.RequestPlayerOperation=function(owner,op,args)
-    assert(owner==0 and op==4 and args.CityID==9 and args.TargetX==3 and args.TargetY==5)
+    assert(owner==0 and op==4 and args.CityID==9 and args.Radius==2 and args.TargetX==3 and args.TargetY==5)
     requests=requests+1
   end
   UILens.ToggleLayerOn=function() end
   UILens.ToggleLayerOff=function() end
   UILens.ClearLayerHexes=function() end
-  UILens.SetLayerHexesColoredArea=function() end
+  UILens.SetLayerHexesColoredArea=function(_,_,tiles) assert(#tiles==2 and tiles[1]==17 and tiles[2]==72) end
   local popup
   PopupDialogInGame={new=function()
     return {

@@ -43,7 +43,7 @@ local function update()
   elseif buildings:IsPillaged(circleIdx) then blocked='LOC_KS_CAST_REPAIR' end
   local cd=math.max(pcd,F.prop(c,'CITY_EXHAUSTED_TURNS'))
   Controls.Cast:SetDisabled(pending~=nil or blocked~=nil or cd>0 or mana<1)
-  Controls.Cast:SetToolTipString(Locale.Lookup('LOC_KS_CAST',mana,cd)..'[NEWLINE]'..Locale.Lookup(blocked or 'LOC_KS_AIM'))
+  Controls.Cast:SetToolTipString(Locale.Lookup('LOC_KS_CAST',mana,cd)..'[NEWLINE]'..Locale.Lookup(blocked or 'LOC_KS_AIM',F.range(p,c),F.radius(c)))
 end
 local function aim()
   if pending then return end
@@ -54,9 +54,16 @@ local function aim()
   local cat=F.chomusuke(p)
   selected=c:GetID()
   local tiles={}
-  F.each(c:GetX(),c:GetY(),36,function(q)
-    if F.aim(p,c,q,cat) then targets[q:GetIndex()]=true; table.insert(tiles,q:GetIndex()) end
-  end)
+  local function mark(q)
+    local index=q:GetIndex()
+    if not targets[index] then targets[index]=true; table.insert(tiles,index) end
+  end
+  F.each(c:GetX(),c:GetY(),F.range(p,c),mark)
+  if cat then
+    F.each(cat:GetX(),cat:GetY(),F.catSight(p,cat),function(q)
+      if F.aim(p,c,q,cat) then mark(q) end
+    end)
+  end
   UILens.ToggleLayerOn(layer)
   UILens.SetLayerHexesColoredArea(layer,p:GetID(),tiles,UI.GetColorValue(0.9,0.28,0.1,0.45))
   Controls.Cast:SetToolTipString(Locale.Lookup('LOC_KS_CANCEL'))
@@ -118,11 +125,14 @@ end
 local function confirmTarget(q)
   local owner=Game.GetLocalPlayer()
   local args={OnStart='MeguminCastExplosion',CityID=selected,TargetX=q:GetX(),TargetY=q:GetY()}
+  local city=UI.GetHeadSelectedCity()
+  if not city or city:GetID()~=selected then update(); return end
+  args.Radius=F.radius(city)
   confirmation=args
   local dialog=PopupDialogInGame:new('KS_ConfirmExplosion')
-  local wars,legal=F.blastWars(Players[owner],q)
+  local wars,legal=F.blastWars(Players[owner],q,args.Radius)
   args.WarTargets=table.concat(wars,',')
-  local text=Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.TargetX,args.TargetY)
+  local text=Locale.Lookup('LOC_KS_CONFIRM_TARGET',args.TargetX,args.TargetY,args.Radius)
   if not legal then
     text=Locale.Lookup('LOC_KS_WAR_BLOCKED')
   elseif #wars>0 then

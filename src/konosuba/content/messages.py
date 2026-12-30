@@ -28,8 +28,8 @@ def register():
     )
     loc(
         "KS_AIM",
-        "警告：爆炸半径 3 格，己方、友方和中立目标也会受伤！[NEWLINE]点击后选择射程内的可见单元格施放爆裂魔法（基础射程 12，3 阶及以上豆之助附近为 24，眼罩 +6，爆裂咏唱超载再 +6 最高 36）。左键选定目标后需确认发射，再次点击法阵按钮或按 ESC 取消。",
-        "Warning! The 3-tile blast also hits your own, allied and neutral targets.[NEWLINE]Click to target a visible tile within range (base 12, 24 near Stage 3+ Chomusuke, +6 with Eyepatch, +6 with Chant Overcharge up to 36). Left-click to choose a target, then confirm; click the spell button again or press ESC to cancel.",
+        "本城射程 {1_Range} 格，爆炸半径 {2_Radius} 格，敌我均会受伤。[NEWLINE]射程内可选迷雾地块。射程外仅可选豆之助看得见的地块。左键选点后确认发射，再次点击法阵按钮或按 ESC 取消。",
+        "Range: {1_Range} tiles. Blast radius: {2_Radius} tiles. Friendly fire is on.[NEWLINE]Target any tile in range, even in fog, or a tile Chomusuke can see beyond range. Left-click to choose a target, then confirm. Click the spell button again or press ESC to cancel.",
     )
     loc(
         "KS_CAST_BUILD",
@@ -48,8 +48,8 @@ def register():
     )
     loc(
         "KS_CONFIRM_TARGET",
-        "向单元格（{1_X}，{2_Y}）发射爆裂魔法？[NEWLINE]半径 3 格内的单位、城市和改良设施都会受到波及，包括己方目标。",
-        "Cast Explosion at ({1_X}, {2_Y})?[NEWLINE]All units, cities and improvements within 3 tiles will be hit, including your own.",
+        "向单元格（{1_X}，{2_Y}）发射爆裂魔法？[NEWLINE]半径 {3_Radius} 格内的单位、城市和改良设施都会受到波及，包括己方目标。",
+        "Cast Explosion at ({1_X}, {2_Y})?[NEWLINE]All units, cities and improvements within {3_Radius} tiles will be hit, including your own.",
     )
     loc("KS_RETARGET", "重新选点", "Choose another target")
     loc("KS_FIRE", "确认发射", "Confirm launch")

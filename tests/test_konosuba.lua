@@ -40,6 +40,9 @@ end
 GameInfo={Resources=registry(),GameSpeeds={{CostMultiplier=100}},Units=registry(),Buildings=registry(),Districts=registry(),Technologies=registry(),Civics=registry(),Yields=registry(),Projects={}}
 local promotions={{Index=1,Level=2,UnitPromotionType='B'},{Index=2,Level=1,UnitPromotionType='A'}}
 GameInfo.UnitPromotions=setmetatable({A=promotions[2],B=promotions[1]},{__call=function() local i=0; return function() i=i+1; return promotions[i] end end})
+GameInfo.Units.UNIT_CHOMUSUKE={Index='UNIT_CHOMUSUKE',BaseSightRange=3}
+GameInfo.Terrains={[0]={SightModifier=0,SightThroughModifier=0},[1]={SightModifier=2,SightThroughModifier=2}}
+GameInfo.Features={}
 GameConfiguration={GetGameSpeedType=function() return 1 end}
 Game={GetRandNum=function() return 0 end}
 Players={[0]=p}
@@ -54,8 +57,13 @@ local callbacks={}
 Events=setmetatable({},{__index=function(_,k) return {Add=function(fn) local prev=callbacks[k]; callbacks[k]=function(...) if prev then prev(...) end; fn(...) end end} end})
 GameEvents=Events
 Locale={Lookup=function(k) return k end}
-local function plot(x,y) return obj{x=x,y=y,GetOwner=function() return -1 end,GetIndex=function()return x*100+y end,GetImprovementType=function() return -1 end} end
+local mountain
+local function plot(x,y) return obj{GetTerrainType=function() return x==mountain and y==0 and 1 or 0 end,GetFeatureType=function() return -1 end,x=x,y=y,GetOwner=function() return -1 end,GetIndex=function()return x*100+y end,GetImprovementType=function() return -1 end} end
 Map={GetPlot=plot,GetPlotDistance=function(x,y,a,b) return math.max(math.abs(x-a),math.abs(y-b),math.abs(x-a+y-b)) end}
+function Map.GetAdjacentPlot(x,y,dir)
+  local d=({{1,0},{1,-1},{0,-1},{-1,0},{-1,1},{0,1}})[dir+1]
+  return plot(x+d[1],y+d[2])
+end
 function Map.GetPlotXYWithRangeCheck(x,y,i,j,r) if Map.GetPlotDistance(0,0,i,j)<=r then return plot(x+i,y+j) end end
 Units={GetUnitsInPlot=function() return {} end}
 CityManager={GetCityAt=function() return nil end,GetDistrictAt=function() return nil end}
@@ -79,7 +87,7 @@ local rings={[0]=0,0,0}
 KS.each(0,0,2,function(_,d) rings[d]=rings[d]+1 end)
 assert(rings[0]==1 and rings[1]==6 and rings[2]==12)
 assert(KS.damage(0)==100 and KS.damage(1)==80 and KS.damage(2)==50 and KS.damage(3)==30)
-assert(KS.range(false,false)==12 and KS.range(true,false)==24 and KS.range(true,true)==30)
+assert(KS.range(p,c)==12 and KS.radius(c)==2)
 p.balance=-90
 KS.tide(p)
 assert(p.balance==0 and p.AQUA_DEBT_BALANCE==90 and state.BUILDING_KS_DEBT and p.KS_CECILY_GRANTED)
@@ -113,17 +121,30 @@ assert(units[1] and p.KS_CAT)
 function p:GetDiplomacy() return self end
 local function cast(x,wars) callbacks.MeguminCastExplosion(0,{CityID=0,WarTargets=wars,TargetX=x,TargetY=0}) end
 KS.mana(p); KS.mana(p); assert(stock==1)
+PlayersVisibility[0].IsVisible=function() return false end
 cast(13);assert(not p.MEGUMIN_HAS_FIRED)
 cast(12);assert(p.MEGUMIN_HAS_FIRED and p.MEGUMIN_EXPLOSION_CD==1 and c.CITY_EXHAUSTED_TURNS==2 and stock==0)
+PlayersVisibility[0].IsVisible=function() return true end
 KS.flare(p); assert(units[1] and p.MEGUMIN_EXPLOSION_CD==0 and stock==1 and p.KS_MEGUMIN_TECHS and unlocked.TECH_ROCKETRY)
 assert(unlocked.TECH_BALLISTICS and not unlocked.TECH_ADVANCED_BALLISTICS)
 cast(1);assert(p.MEGUMIN_EXPLOSION_CD==0)
 units[1]=nil;KS.flare(p);assert(units[1] and units[1].damage==69 and p.CHOMUSUKE_SLEEP_TURNS==2)
 KS.flare(p);assert(units[1].damage==39 and p.CHOMUSUKE_SLEEP_TURNS==1)
 KS.flare(p);assert(units[1].damage==9 and p.CHOMUSUKE_SLEEP_TURNS==0)
--- Verify Stage 3 Chomusuke spotting extends range to 24 tiles
-p.CHOMUSUKE_STAGE=3; units[1].x=22; units[1].y=0
-assert(KS.aim(p,c,plot(24,0),units[1]))
+-- No city-distance cap or stage gate. Another scout cannot spot for the cat.
+p.CHOMUSUKE_STAGE=1; units[1].x=50; units[1].y=0
+assert(KS.aim(p,c,plot(53,0),units[1]))
+assert(not KS.aim(p,c,plot(54,0),units[1]))
+assert(not KS.aim(p,c,plot(53,0),nil))
+mountain=51
+assert(not KS.aim(p,c,plot(53,0),units[1]))
+assert(KS.aim(p,c,plot(51,2),units[1]))
+mountain=nil
+p.CHOMUSUKE_STAGE=2
+assert(KS.aim(p,c,plot(54,0),units[1]))
+PlayersVisibility[0].IsVisible=function() return false end
+assert(not KS.aim(p,c,plot(54,0),units[1]))
+PlayersVisibility[0].IsVisible=function() return true end
 units[1].x=0; units[1].y=0
 -- Only the killer earns growth. A combat report and a kill event can overlap.
 PlayerManager={GetAliveMajors=function() return {p} end}
@@ -185,9 +206,17 @@ assert(KS.center(c)==district)
 p.MEGUMIN_EXPLOSION_CD=1; KS.mana(p); assert(stock==0)
 GameInfo.Projects[2]={ProjectType='PROJECT_MEGUMIN_CHANT'}
 callbacks.CityProjectCompleted(0,0,2)
-assert(stock==1 and p.MEGUMIN_EXPLOSION_CD==0 and p.MEGUMIN_OVERCHARGE==true)
-assert(KS.range(true,true,true)==36)
+assert(stock==1 and p.MEGUMIN_EXPLOSION_CD==0 and c.MEGUMIN_OVERCHARGE==true)
+local otherCity=obj{GetBuildings=c.GetBuildings,HasBuilding=c.HasBuilding,IsPillaged=c.IsPillaged,GetBuildQueue=c.GetBuildQueue,CreateBuilding=c.CreateBuilding}
+cities[2]=otherCity
+assert(KS.radius(c)==3 and KS.radius(otherCity)==2)
+callbacks.MeguminCastExplosion(0,{CityID=1,TargetX=7,TargetY=0,Radius=2})
+assert(stock==0 and KS.radius(c)==3)
+cities[2]=nil
+p.MEGUMIN_EXPLOSION_CD=0; KS.mana(p)
+assert(KS.range(p,c)==KS.range(p,otherCity)+6)
 p.AXEL_OWNED_RELICS='RELIC_MEGUMIN_EYEPATCH,'
+assert(KS.range(p,c)==24 and KS.range(p,otherCity)==18)
 p.CHOMUSUKE_STAGE=3; units[1].x=34; units[1].y=0
 assert(KS.aim(p,c,plot(36,0),units[1]))
 units[1].x=0; units[1].y=0
@@ -235,16 +264,21 @@ c.CITY_EXHAUSTED_TURNS=0
 local oldPlot=Map.GetPlotXYWithRangeCheck
 function Map.GetPlotXYWithRangeCheck(...)
   local tile=oldPlot(...)
-  if tile and tile:GetX()==12 then tile.GetOwner=function() return 3 end end
+  if tile and tile:GetX()==15 then tile.GetOwner=function() return 3 end end
   return tile
 end
+local normal=KS.blastWars(p,plot(12,0),KS.radius(otherCity))
+assert(table.concat(normal,',')=='1')
 cast(12)
 cast(12,'1')
+assert(KS.radius(c)==3)
 p.blocked=true
 cast(12,'1,3')
 assert(stock==1 and not next(declared) and not victims[2].dead)
 p.blocked=false
+forts[15]=fort(2,'DISTRICT_CITY_CENTER',8)
 cast(12,'1,3')
+assert(forts[15].population==4)
 assert(declared[1] and declared[3] and not declared[2])
 Map.GetPlotXYWithRangeCheck=oldPlot
 Units.GetUnitsInPlot=oldUnits
@@ -254,7 +288,13 @@ assert(forts[12].hp[1]==300 and forts[12].hp[2]==200 and forts[12].population==4
 assert(forts[13].hp[1]==300 and forts[13].population==1)
 assert(forts[11].hp[1]==300 and forts[11].hp[2]==120)
 assert(forts[10].hp[1]==300 and forts[10].population==4 and forts[16].hp[1]==50)
-assert(p.MEGUMIN_OVERCHARGE==false)
+assert(KS.radius(c)==2 and KS.range(p,c)==18)
+-- Only the charged shot strikes the third ring.
+local outer=fort(2,'DISTRICT_CITY_CENTER',8)
+forts[15]=outer
+p.MEGUMIN_EXPLOSION_CD=0; KS.mana(p); c.CITY_EXHAUSTED_TURNS=0
+cast(12)
+assert(stock==0 and outer.hp[1]==50 and outer.population==8)
 role='KAZUMA';callbacks.GoodyHutReward(0);assert(p.balance==150)
 function c:IsCapital() return true end
 GameInfo.Projects[3]={ProjectType='PROJECT_KAZUMA_STEAL_TRAINING'}

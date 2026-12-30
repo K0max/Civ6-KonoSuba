@@ -182,7 +182,7 @@ local function project(id,cid,index,building,x,y,canceled)
   if k=='ENHANCE_DISTRICT_COMMERCIAL_HUB' then F.broker(p,c,false)
   elseif role=='AQUA' then F.tideProject(p,c,k)
   elseif role=='MEGUMIN' then
-    if k=='MEGUMIN_CHANT' then p:SetProperty('MEGUMIN_EXPLOSION_CD',0); p:SetProperty('MEGUMIN_OVERCHARGE',true); F.mana(p)
+    if k=='MEGUMIN_CHANT' then p:SetProperty('MEGUMIN_EXPLOSION_CD',0); c:SetProperty('MEGUMIN_OVERCHARGE',true); F.mana(p)
     end
   elseif role=='DARKNESS' then
     if k=='DARKNESS_CHARITY' and p:GetTreasury():GetGoldBalance()>=80 then F.give(p,'GOLD',-80); F.buff(c,'CHARITY',10); F.give(p,'FAVOR',40) end
