@@ -9,6 +9,8 @@ fallbacks = {
     "BUILDING_KAZUMA_MANSION": "BUILDING_QUEENS_BIBLIOTHEQUE",
     "IMPROVEMENT_SUCCUBUS_CAFE": "IMPROVEMENT_CHATEAU",
     "UNIT_AXEL_THIEF": "UNIT_INCA_WARAKAQ",
+    "UNIT_CRIMSON_MAGE_I": "UNIT_CHINESE_CROUCHING_TIGER",
+    "UNIT_CRIMSON_MAGE_II": "UNIT_CHINESE_CROUCHING_TIGER",
     "UNIT_CRIMSON_MAGE": "UNIT_CHINESE_CROUCHING_TIGER",
     "UNIT_CRUSADER_DARKNESS": "UNIT_FRENCH_GARDE_IMPERIALE",
     "UNIT_CHOMUSUKE": "UNIT_AMERICAN_ROUGH_RIDER",
@@ -27,6 +29,8 @@ def artwork(source, targets):
     images = {}
     for key in targets:
         kind, name = key.split("_", 1)
+        if key in ("UNIT_CRIMSON_MAGE_I", "UNIT_CRIMSON_MAGE_II"):
+            name = "CRIMSON_MAGE"
         if kind in ("GOVERNOR", "UNIT"):
             path = source / (kind.lower() + "s") / (name.lower() + ".png")
         elif key == "BUILDING_EXPLOSION_CIRCLE":

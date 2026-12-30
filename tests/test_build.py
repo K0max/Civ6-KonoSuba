@@ -74,7 +74,7 @@ class BuildTest(unittest.TestCase):
     def test_moment_illustrations(self):
         sql = (self.src / "KS_Moments.sql").read_text("utf8")
         governors = (self.src / "KS_Governors.sql").read_text("utf8")
-        self.assertEqual(sql.count("INSERT INTO MomentIllustrations"), 10)
+        self.assertEqual(sql.count("INSERT INTO MomentIllustrations"), 12)
         self.assertEqual(governors.count("INSERT INTO MomentIllustrations"), 6)
         from konosuba.content import texts
 
@@ -87,6 +87,8 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(
             texts["LOC_GOVERNOR_IRIS_SHORT_TITLE"][0] + texts["LOC_GOVERNOR_IRIS"][0], "王女爱丽丝"
         )
+        for unit in ("UNIT_CRIMSON_MAGE_I", "UNIT_CRIMSON_MAGE_II", "UNIT_CRIMSON_MAGE"):
+            self.assertIn(f"'{unit}'", sql)
         self.assertIn("DISTRICT_ADVENTURERS_GUILD", sql)
         self.assertIn("DISTRICT_AXEL_TAVERN", sql)
         self.assertIn("DISTRICT_AXIS_CHURCH", sql)
@@ -103,7 +105,7 @@ class BuildTest(unittest.TestCase):
         validate(clean)
         self.assertIn("KS_Icons.xml", files)
         self.assertEqual(
-            (clean / "KS_Moments.sql").read_text("utf8").count("FROM MomentIllustrations"), 10
+            (clean / "KS_Moments.sql").read_text("utf8").count("FROM MomentIllustrations"), 12
         )
         self.assertEqual(
             (clean / "KS_Governors.sql").read_text("utf8").count("FROM MomentIllustrations"), 6

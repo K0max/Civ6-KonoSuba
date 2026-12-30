@@ -302,24 +302,55 @@ def check(src=None):
                 )
                 if len(defense) != 2 or len(set(defense.values())) != 1:
                     raise ValueError(f"Guild and Encampment defense differ: {defense}")
-                mage = db.execute("""
-                    SELECT u.PrereqTech, r.ReplacesUnitType, u.PromotionClass, u.BaseMoves, u.Range, u.CanTrain
-                    FROM Units u
-                    JOIN UnitReplaces r ON r.CivUniqueUnitType = u.UnitType
-                    JOIN UnitUpgrades g ON g.UpgradeUnit = r.ReplacesUnitType
-                    WHERE u.UnitType = 'UNIT_CRIMSON_MAGE' AND g.Unit = 'UNIT_FIELD_CANNON'
+                mages = db.execute("""
+                    SELECT u.UnitType, r.ReplacesUnitType, u.PrereqTech, g.UpgradeUnit, u.Combat, u.RangedCombat
+                    FROM Units u JOIN UnitReplaces r ON r.CivUniqueUnitType=u.UnitType
+                    JOIN TypeTags t ON t.Type=u.UnitType AND t.Tag='CLASS_KS_CRIMSON_MAGE'
+                    LEFT JOIN UnitUpgrades g ON g.Unit=u.UnitType
+                    WHERE u.PromotionClass='PROMOTION_CLASS_RANGED' AND u.BaseMoves=3 AND u.Range=3
+                    AND u.BaseSightRange=3 AND u.CanTrain=1 AND u.StrategicResource IS NULL
+                    AND u.TraitType='TRAIT_KS_UNIT_CRIMSON_MAGE' ORDER BY u.Combat
                 """).fetchall()
-                if mage != [
+                if mages != [
                     (
-                        "TECH_ADVANCED_BALLISTICS",
+                        "UNIT_CRIMSON_MAGE_I",
+                        "UNIT_CROSSBOWMAN",
+                        "TECH_MACHINERY",
+                        "UNIT_FIELD_CANNON",
+                        25,
+                        46,
+                    ),
+                    (
+                        "UNIT_CRIMSON_MAGE_II",
+                        "UNIT_FIELD_CANNON",
+                        "TECH_BALLISTICS",
                         "UNIT_MACHINE_GUN",
-                        "PROMOTION_CLASS_RANGED",
-                        3,
-                        3,
-                        1,
-                    )
+                        45,
+                        66,
+                    ),
+                    (
+                        "UNIT_CRIMSON_MAGE",
+                        "UNIT_MACHINE_GUN",
+                        "TECH_ADVANCED_BALLISTICS",
+                        None,
+                        65,
+                        91,
+                    ),
                 ]:
-                    raise ValueError(f"Unexpected Crimson Mage unlock or upgrade path: {mage}")
+                    raise ValueError(f"Unexpected Crimson Mage tiers: {mages}")
+                thief = db.execute("""
+                    SELECT BaseMoves, Combat, RangedCombat, Range, UpgradeUnit FROM Units u
+                    JOIN UnitUpgrades g ON g.Unit=u.UnitType
+                    JOIN UnitAiInfos ai USING(UnitType)
+                    WHERE u.UnitType='UNIT_AXEL_THIEF' AND ai.AiType='UNITTYPE_RANGED'
+                    AND u.PrereqTech IS NULL AND u.PromotionClass='PROMOTION_CLASS_AXEL_THIEF'
+                """).fetchone()
+                # The base game upgrades Scouts straight to Rangers. Gathering Storm inserts Skirmishers.
+                scout_upgrade = db.execute(
+                    "SELECT UpgradeUnit FROM UnitUpgrades WHERE Unit='UNIT_SCOUT'"
+                ).fetchone()
+                if not scout_upgrade or thief != (5, 14, 20, 1, scout_upgrade[0]):
+                    raise ValueError(f"Unexpected Thief stats or upgrade: {thief}")
                 missing = db.execute("""
                     SELECT CivilizationType FROM Civilizations
                     WHERE StartingCivilizationLevelType='CIVILIZATION_LEVEL_FULL_CIV'

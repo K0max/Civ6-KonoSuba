@@ -232,8 +232,8 @@ Players[63].GetUnits=function() return list{[3]=foe,[4]=foe} end
 callbacks.OnCombatOccurred(0,0,63,2,-1,-1)
 assert(not p.CHOMUSUKE_KILLS)
 foe.dying=true
-do
-  local foreign=obj{GetUnits=function() return list{{GetType=function() return 'UNIT_CRIMSON_MAGE' end}} end,
+for _,mageType in ipairs({'UNIT_CRIMSON_MAGE_I','UNIT_CRIMSON_MAGE_II','UNIT_CRIMSON_MAGE'}) do
+  local foreign=obj{GetUnits=function() return list{{GetType=function() return mageType end}} end,
     GrantYield=p.GrantYield}
   Players[5]=foreign
   callbacks.OnCombatOccurred(5,0,63,2,-1,-1)

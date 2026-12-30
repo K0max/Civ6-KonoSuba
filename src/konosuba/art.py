@@ -263,6 +263,11 @@ def make_art(out, source, moment_images):
             "UNIT_" + alias,
             "UNIT_" + alias + "_PORTRAIT",
         )
+    for tier in ("I", "II"):
+        for suffix in ("", "_PORTRAIT"):
+            mapping[f"ICON_UNIT_CRIMSON_MAGE_{tier}{suffix}"] = mapping[
+                "ICON_UNIT_CRIMSON_MAGE" + suffix
+            ]
     put(symbol("CIRCLE"), "BUILDING_EXPLOSION_CIRCLE")
     circle_index = mapping["ICON_BUILDING_EXPLOSION_CIRCLE"]
     mapping["ICON_RESOURCE_KS_MANA"] = circle_index
