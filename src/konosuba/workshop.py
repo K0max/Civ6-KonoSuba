@@ -21,8 +21,12 @@ def configure(parser):
     target.add_argument("--item-id", help="Existing Steam Workshop PublishedFileId")
     target.add_argument("--create", action="store_true", help="Create a new private Workshop item")
     parser.add_argument("--preview", type=Path, help="Cover image (JPEG/PNG, under 1 MiB)")
-    parser.add_argument(
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument(
         "--titles-only", action="store_true", help="Keep descriptions, files and cover"
+    )
+    scope.add_argument(
+        "--metadata-only", action="store_true", help="Replace titles, descriptions and tags only"
     )
     action = parser.add_mutually_exclusive_group()
     action.add_argument(
@@ -141,8 +145,9 @@ def publish(options):
         raise ValueError("Expected a numeric Steam Workshop item ID")
     if options.submit and not (options.create or item):
         raise ValueError("Specify --item-id ID or --create for submission")
-    if options.titles_only and (options.create or options.preview):
-        raise ValueError("--titles-only cannot create an item or replace its cover")
+    page_only = options.titles_only or options.metadata_only
+    if page_only and (options.create or options.preview):
+        raise ValueError("Page-only updates cannot create an item or replace its cover")
     if options.create and not options.preview:
         raise ValueError("Provide --preview PATH for a new private item")
     updates = metadata(Path("docs"), options.titles_only)
@@ -162,7 +167,7 @@ def publish(options):
     with tempfile.TemporaryDirectory(dir=staging) as tmp:
         root = Path(tmp)
         content = None
-        if not options.titles_only:
+        if not page_only:
             source = root / "konosuba"
             if __package__:
                 prepare(source, options.preview)
@@ -183,8 +188,13 @@ def publish(options):
                 )
             content = str(source)
             print(f"Chinese description for all languages. Cover: {preview or 'unchanged'}")
+        elif options.metadata_only:
+            print("Updating titles, descriptions and tags. Files and cover are preserved.")
         else:
             print("Titles only. Existing descriptions, files and cover are preserved.")
+        tags = ["Civilizations", "Leaders"] if options.create or options.metadata_only else None
+        if tags:
+            print("Workshop tags:", ", ".join(tags))
         if not options.submit and not options.check_steam:
             print("Offline preview only. No Steam requests sent.")
             return
@@ -194,6 +204,7 @@ def publish(options):
                 "create": options.create,
                 "item": item,
                 "updates": updates,
+                "tags": tags,
                 "content": content,
                 "preview": preview,
             },

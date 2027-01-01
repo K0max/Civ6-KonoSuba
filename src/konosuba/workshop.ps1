@@ -69,6 +69,9 @@ function Send-WorkshopUpdate($Plan, $Game, $Item, $Update) {
     }
     # Shared content is sent once. Subsequent submissions only change localized text.
     if ($Update.language -eq 'english') {
+        if ($Plan.tags -and -not [Steamworks.SteamUGC]::SetItemTags($ugc, [string[]]$Plan.tags)) {
+            throw 'SetItemTags failed'
+        }
         if ($Plan.create -and -not [Steamworks.SteamUGC]::SetItemVisibility($ugc, [Steamworks.ERemoteStoragePublishedFileVisibility]::k_ERemoteStoragePublishedFileVisibilityPrivate)) {
             throw 'Could not make the new item private'
         }

@@ -44,16 +44,26 @@ class WorkshopTest(unittest.TestCase):
         plan = self.steam.call_args.args[0]
         self.assertEqual(plan["item"], "123")
         self.assertTrue(plan["submit"])
+        self.assertIsNone(plan["tags"])
         self.assertIsNone(plan["content"])
         self.assertIsNone(plan["preview"])
         self.assertTrue(all(u["description"] is None for u in plan["updates"]))
         self.assertEqual([u["language"] for u in plan["updates"]], list(workshop.LANGUAGES))
+
+    def test_metadata_only(self):
+        workshop.publish(self.args(["--item-id", "123", "--metadata-only", "--submit"]))
+        plan = self.steam.call_args.args[0]
+        self.assertEqual(plan["tags"], ["Civilizations", "Leaders"])
+        self.assertIsNone(plan["content"])
+        self.assertIsNone(plan["preview"])
+        self.assertTrue(all(u["description"] for u in plan["updates"]))
 
     def test_create_includes_content_and_shared_body(self):
         cover = Path("assets/images/icons/ICON_BUILDING_EXPLOSION_CIRCLE.png")
 
         def inspect(plan, tmp):
             self.assertTrue(plan["create"])
+            self.assertEqual(plan["tags"], ["Civilizations", "Leaders"])
             self.assertEqual(plan["preview"], str(cover.resolve()))
             self.assertTrue((Path(plan["content"]) / "konosuba.modinfo").is_file())
             self.assertEqual(
@@ -72,6 +82,8 @@ class WorkshopTest(unittest.TestCase):
             ["--item-id", "0"],
             ["--item-id", "-1"],
             ["--create", "--titles-only"],
+            ["--create", "--metadata-only"],
+            ["--item-id", "123", "--metadata-only", "--preview", "art.png"],
             ["--item-id", "123", "--titles-only", "--preview", "art.png"],
         ):
             with self.subTest(flags=flags), self.assertRaises(ValueError):

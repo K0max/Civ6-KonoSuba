@@ -52,11 +52,11 @@ python src/konosuba/workshop.py --create --preview $cover --submit
 1. 看到 `Created Workshop item ...` 时，立即保存其中的数字 ID。脚本会打印它，不会自动写入仓库。即使后续上传失败，也应先检查这个条目。
 2. 如果 Steam 要求接受[创意工坊协议](https://steamcommunity.com/sharedfiles/workshoplegalagreement)，按提示完成后，用原 ID 和封面继续更新。重复运行 `--create` 可能产生多个条目。
 3. 等待五种语言分别显示 `Completed`，检查最后一行是否为 `OK`。首次完整更新会将条目设为私密。
-4. 在 Steam 中核对可见性、标题、正文和封面，按需补充截图、标签和依赖说明。订阅测试时先把手动安装的副本移出 Mods 目录，避免重复加载。验收完成后再到 Steam 页面调整公开范围。
+4. 在 Steam 中核对可见性、标题、正文、封面和分类，按需补充截图和依赖说明。订阅测试时先把手动安装的副本移出 Mods 目录，避免重复加载。验收完成后再到 Steam 页面调整公开范围。
 
 ## 4. 更新已有条目
 
-从创意工坊页面网址的 `?id=` 后取出数字，也可以使用首次创建时保存的 ID。在当前会话中输入一次，供后续命令复用。
+[本模组的工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3867820157) ID 为 `3867820157`。维护其他条目时，从创意工坊页面网址的 `?id=` 后取出数字，也可以使用首次创建时保存的 ID。在当前会话中输入一次，供后续命令复用。
 
 ```powershell
 $item = Read-Host "请输入创意工坊条目 ID"
@@ -70,10 +70,11 @@ python src/konosuba/workshop.py --item-id $item --check-steam
 | 目的 | 命令 |
 | --- | --- |
 | 只同步五种语言的标题，保留正文、文件和封面 | `python src/konosuba/workshop.py --item-id $item --titles-only --submit` |
+| 更新五种标题、中文正文和分类，保留文件与封面 | `python src/konosuba/workshop.py --item-id $item --metadata-only --submit` |
 | 更新模组文件、全部标题和正文，保留封面 | `python src/konosuba/workshop.py --item-id $item --submit` |
 | 完整更新并替换封面，或首次创建中断后补传封面 | `python src/konosuba/workshop.py --item-id $item --preview $cover --submit` |
 
-也可设置 `$env:CIV6_WORKSHOP_ID = $item` 作为默认目标。显式的 `--item-id` 优先。若要更换封面，请先设置上节的 `$cover`。目前没有只更新正文的选项。
+也可设置 `$env:CIV6_WORKSHOP_ID = $item` 作为默认目标。显式的 `--item-id` 优先。若要更换封面，请先设置上节的 `$cover`。首次创建和 `--metadata-only` 会将分类设为 `Civilizations` 和 `Leaders`，覆盖手动添加的标签。常规文件更新和 `--titles-only` 保留现有分类。
 
 ## 5. 发布机制
 
