@@ -62,6 +62,6 @@ uv run --locked konosuba build
 
 ## 发布交接
 
-合并前确认设计、双语文案与[实机测试清单](docs/testing.md)和实现一致。涉及发布页的改动，请同步核对[多语言标题](docs/workshop-titles.json)和[中文正文](docs/workshop.md)。正文仅保留可直接发布的 Steam BBCode。
+合并前确认设计、双语文案与[实机测试清单](docs/testing.md)和实现一致。涉及发布页的改动，请同步核对[发布配置](workshop.json)和[中文正文](docs/workshop.md)。正文仅保留可直接发布的 Steam BBCode。
 
 [CI](.github/workflows/ci.yml) 在 Windows 和 Linux 上测试并打包，不会上传到 Steam。维护者按 [Steam 创意工坊发布指南](docs/publishing.md)完成预检、私密首发或已有条目更新。

@@ -1,10 +1,10 @@
 # 发布到 Steam 创意工坊
 
-[项目首页](../README.md) · [开发与部署](../CONTRIBUTING.md) · [实机验收](testing.md) · [多语言标题](workshop-titles.json) · [页面正文](workshop.md)
+[项目首页](../README.md) · [开发与部署](../CONTRIBUTING.md) · [实机验收](testing.md) · [发布配置](../workshop.json) · [页面正文](workshop.md)
 
 本指南适用于从仓库源码发布阿克塞尔文明 Mod 的维护者。以下命令在 Windows PowerShell 中运行，工作目录为仓库根目录。
 
-**只有带 `--submit` 的发布命令会写入 Steam。** Git 提交、推送、CI 打包和本地 `deploy` 都不会更新创意工坊。首次发布用 `--create`，已有条目用 `--item-id`。如果之前用官方上传器发布过，请直接使用原条目的 ID。
+**只有带 `--submit` 的发布命令会写入 Steam。** Git 提交、推送、CI 打包和本地 `deploy` 都不会更新创意工坊。首次发布用 `--create`，更新时默认使用仓库根目录 [workshop.json](../workshop.json) 中的 `item_id`。如果之前用官方上传器发布过，请直接使用原条目的 ID。
 
 ## 1. 准备发布环境
 
@@ -39,14 +39,13 @@ python src/konosuba/workshop.py --titles-only --check-steam
 仓库已提供 [创意工坊封面](../assets/workshop/cover.jpg)（1024 × 1024 JPEG），并单独保留了[原图](../assets/workshop/cover-source.jpg)。以下命令只检查封面、模组构建和 Steam 登录，不会创建条目。
 
 ```powershell
-$cover = "assets/workshop/cover.jpg"
-python src/konosuba/workshop.py --create --preview $cover --check-steam
+python src/konosuba/workshop.py --create --check-steam
 ```
 
 确认预检通过且账号正确后，运行以下命令创建条目并上传。
 
 ```powershell
-python src/konosuba/workshop.py --create --preview $cover --submit
+python src/konosuba/workshop.py --create --submit
 ```
 
 1. 看到 `Created Workshop item ...` 时，立即保存其中的数字 ID。脚本会打印它，不会自动写入仓库。即使后续上传失败，也应先检查这个条目。
@@ -56,11 +55,10 @@ python src/konosuba/workshop.py --create --preview $cover --submit
 
 ## 4. 更新已有条目
 
-[本模组的工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3867820157) ID 为 `3867820157`。维护其他条目时，从创意工坊页面网址的 `?id=` 后取出数字，也可以使用首次创建时保存的 ID。在当前会话中输入一次，供后续命令复用。
+[本模组的工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3867820157) 已写入配置。维护其他模组时，请先修改 `item_id`，或用 `--item-id ID` 临时指定目标。发布前核对预检输出中的 ID。
 
 ```powershell
-$item = Read-Host "请输入创意工坊条目 ID"
-python src/konosuba/workshop.py --item-id $item --check-steam
+python src/konosuba/workshop.py --metadata-only --check-steam
 ```
 
 确认页面确实是本模组。脚本会检查所属游戏和账号，无法区分同一账号发布的多个《文明 VI》模组。**已有公开条目更新后仍为公开状态。**
@@ -69,12 +67,12 @@ python src/konosuba/workshop.py --item-id $item --check-steam
 
 | 目的 | 命令 |
 | --- | --- |
-| 只同步五种语言的标题，保留正文、文件和封面 | `python src/konosuba/workshop.py --item-id $item --titles-only --submit` |
-| 更新五种标题、中文正文和分类，保留文件与封面 | `python src/konosuba/workshop.py --item-id $item --metadata-only --submit` |
-| 更新模组文件、全部标题和正文，保留封面 | `python src/konosuba/workshop.py --item-id $item --submit` |
-| 完整更新并替换封面，或首次创建中断后补传封面 | `python src/konosuba/workshop.py --item-id $item --preview $cover --submit` |
+| 只同步五种语言的标题，保留正文、文件和封面 | `python src/konosuba/workshop.py --titles-only --submit` |
+| 更新五种标题、中文正文和分类，保留文件与封面 | `python src/konosuba/workshop.py --metadata-only --submit` |
+| 更新模组文件、全部标题和正文，保留封面 | `python src/konosuba/workshop.py --submit` |
+| 完整更新并替换封面，或首次创建中断后补传封面 | `python src/konosuba/workshop.py --preview --submit` |
 
-也可设置 `$env:CIV6_WORKSHOP_ID = $item` 作为默认目标。显式的 `--item-id` 优先。若要更换封面，请先设置上节的 `$cover`。首次创建和 `--metadata-only` 会将分类设为 `Civilizations` 和 `Leaders`，覆盖手动添加的标签。常规文件更新和 `--titles-only` 保留现有分类。
+目标优先级由高到低为 `--item-id`、环境变量 `CIV6_WORKSHOP_ID`、配置中的 `item_id`。`--create` 忽略已有 ID，首次创建后请把新 ID 以字符串形式写入配置。首次创建和 `--metadata-only` 会用 `tags` 覆盖现有分类。常规文件更新和 `--titles-only` 保留现有分类。首次创建自动读取 `preview`，后续更新加 `--preview` 才会替换封面，也可用 `--preview PATH` 指定其他图片。
 
 ## 5. 发布机制
 
@@ -82,7 +80,7 @@ python src/konosuba/workshop.py --item-id $item --check-steam
 
 | 输入 | 发布时如何使用 |
 | --- | --- |
-| [workshop-titles.json](workshop-titles.json) | 读取英文、简中、繁中、日文和韩文标题，每个标题最多 128 个 UTF-8 字节 |
+| [workshop.json](../workshop.json) | `item_id` 指定条目，`game_app_id` 和 `sdk_app_id` 指定游戏和 SDK。`tags` 指定分类，`titles` 按 Steam 语言代码配置标题，必须包含 english，每个标题最多 128 个 UTF-8 字节。`description` 和 `preview` 路径相对于仓库根目录 |
 | [workshop.md](workshop.md) | 使用一份中文 BBCode 正文，去除首尾空白后最多 7999 个 UTF-8 字节。完整更新会覆盖这五种语言原有的正文翻译 |
 | 当前源码与构建素材 | 重新生成并校验临时模组目录，向 Steam 提交包含 `konosuba.modinfo` 的目录。不会直接上传仓库或复用 `dist/` 中的 ZIP |
 | `--preview` 指向的图片 | 作为条目封面单独提交。该参数指定图片，是否实际上传由 `--submit` 决定 |
@@ -100,7 +98,7 @@ python src/konosuba/workshop.py --item-id $item --check-steam
 
 首次发布通过 `CreateItem` 取得条目 ID。之后每次调用 `StartItemUpdate` 开始一次更新，使用 `SetItemUpdateLanguage` 指定语言，再设置标题、可选正文等字段。脚本调用 `SubmitItemUpdate` 后等待异步结果，成功才继续下一种语言。详见 Valve 的[创意工坊实现指南](https://partner.steamgames.com/doc/features/workshop/implementation)和 [ISteamUGC 接口](https://partner.steamgames.com/doc/api/ISteamUGC#SetItemUpdateLanguage)。
 
-提交顺序为 `english → schinese → tchinese → japanese → koreana`。五次提交指向同一条目。完整更新只在英文步骤发送共享模组文件和可选封面。页面标题的语言数量与游戏内翻译相互独立。
+英文始终先提交，其余语言按配置顺序提交。当前顺序为 `english → schinese → tchinese → japanese → koreana`。五次提交指向同一条目。完整更新只在英文步骤发送共享模组文件和可选封面。页面标题的语言数量与游戏内翻译相互独立。
 
 ## 6. 故障与恢复
 

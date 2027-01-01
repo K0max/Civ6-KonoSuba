@@ -1,0 +1,18 @@
+{
+  "item_id": "3867820157",
+  "game_app_id": 289070,
+  "sdk_app_id": 404350,
+  "tags": [
+    "Civilizations",
+    "Leaders"
+  ],
+  "preview": "assets/workshop/cover.jpg",
+  "description": "docs/workshop.md",
+  "titles": {
+    "english": "KonoSuba – Axel Civilization",
+    "schinese": "【素晴】为美好的世界献上祝福！KonoSuba",
+    "tchinese": "【素晴】為美好的世界獻上祝福！KonoSuba",
+    "japanese": "【このすば】この素晴らしい世界に祝福を！KonoSuba",
+    "koreana": "【코노스바】이 멋진 세계에 축복을! KonoSuba"
+  }
+}

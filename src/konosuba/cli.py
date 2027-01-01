@@ -74,7 +74,11 @@ def main():
     if cmd in ("mods", "sdk"):
         if os.name != "nt":
             parser.error("Requires Windows")
-        os.startfile(local.mods_path() if cmd == "mods" else "steam://run/404350")
+        os.startfile(
+            local.mods_path()
+            if cmd == "mods"
+            else f"steam://run/{workshop.load_config()['sdk_app_id']}"
+        )
         return
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp)

@@ -37,7 +37,7 @@ function Confirm-WorkshopResult($Result) {
     }
 }
 
-function Confirm-WorkshopOwner($Item) {
+function Confirm-WorkshopOwner($Item, $Game) {
     $query = [Steamworks.SteamUGC]::CreateQueryUGCDetailsRequest([Steamworks.PublishedFileId_t[]]@($Item), 1)
     try {
         $call = [Steamworks.SteamUGC]::SendQueryUGCRequest($query)
@@ -49,7 +49,7 @@ function Confirm-WorkshopOwner($Item) {
         }
         Confirm-WorkshopResult $details
         if ($details.m_nPublishedFileId.m_PublishedFileId -ne $Item.m_PublishedFileId -or
-            $details.m_nConsumerAppID.m_AppId -ne 289070 -or
+            $details.m_nConsumerAppID.m_AppId -ne $Game.m_AppId -or
             $details.m_ulSteamIDOwner -ne [Steamworks.SteamUser]::GetSteamID().m_SteamID) {
             throw 'Expected a Civilization VI item owned by the logged-in Steam account'
         }
@@ -85,11 +85,11 @@ function Send-WorkshopUpdate($Plan, $Game, $Item, $Update) {
 }
 
 function Invoke-WorkshopPlan($Plan) {
-    $game = [Steamworks.AppId_t]::new(289070)
+    $game = [Steamworks.AppId_t]::new($Plan.game_app_id)
     $item = $null
     if ($Plan.item) {
         $item = [Steamworks.PublishedFileId_t]::new([uint64]$Plan.item)
-        Confirm-WorkshopOwner $item
+        Confirm-WorkshopOwner $item $game
     }
     if ($Plan.submit -ne $true) { return }
     if ($Plan.create) {
@@ -117,7 +117,7 @@ try {
     [void][Reflection.Assembly]::LoadFrom((Join-Path $sdk 'Steamworks.NET.dll'))
     $initialized = [Steamworks.SteamAPI]::Init()
     if (-not $initialized) { throw 'Steam initialization failed. Start Steam and sign in.' }
-    if ([Steamworks.SteamUtils]::GetAppID().m_AppId -ne 404350) { throw 'Unexpected SDK AppID' }
+    if ([Steamworks.SteamUtils]::GetAppID().m_AppId -ne $plan.sdk_app_id) { throw 'Unexpected SDK AppID' }
     if (-not [Steamworks.SteamUser]::BLoggedOn()) { throw 'Steam account is offline' }
     Write-WorkshopStatus 'Civilization VI SDK and Steam login OK.'
     Invoke-WorkshopPlan $plan

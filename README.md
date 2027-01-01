@@ -40,7 +40,7 @@ uv run --locked konosuba build
 | 目标 | 命令 | 结果 |
 | --- | --- | --- |
 | 本地部署 | `uv run --locked konosuba deploy` | 验证并更新本机 Mods 目录 |
-| 离线发布预览 | `uv run --locked konosuba publish` | 检查[标题](docs/workshop-titles.json)、[正文](docs/workshop.md)和模组文件，不连接 Steam |
+| 离线发布预览 | `uv run --locked konosuba publish` | 检查[发布配置](workshop.json)、[正文](docs/workshop.md)和模组文件，不连接 Steam |
 | Steam 只读预检 | `python src/konosuba/workshop.py --titles-only --check-steam` | 在 Windows 上检查 SDK 与 Steam 登录，不上传 |
 
 **首次发布前请阅读 [Steam 创意工坊发布指南](docs/publishing.md)**，了解如何创建私密条目、保存条目 ID、同步五种语言的标题，以及在上传中断后恢复。Git 提交、CI 和本地部署均不会触发 Steam 发布。
