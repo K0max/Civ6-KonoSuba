@@ -11,7 +11,7 @@
 - 安装系统 Python 3.12+、[uv](https://docs.astral.sh/uv/) 和 PowerShell。推荐使用 64 位 PowerShell 7。
 - 在 Steam 库的「工具」中安装 Sid Meier’s Civilization VI Development Tools（SDK），登录将要发布或拥有条目的 Steam 账号。脚本使用 SDK 的 `ModUploader` 目录下的 Steamworks.NET 和原生 DLL。
 - 核对 [pyproject.toml](../pyproject.toml) 的包版本、[render.py](../src/konosuba/render.py) 的模组整数版本及本次发布内容。更新已有模组时保留 UUID。
-- 准备一张小于 1 MiB 的 PNG 或 JPEG 封面。首次创建必须提供封面。核对封面、截图与模组素材的分发授权。
+- 首次创建必须提供封面。若替换仓库中的封面，请使用小于 1 MiB 的 PNG 或 JPEG。核对封面、截图与模组素材的分发授权。
 
 SDK 安装在其他 Steam 库时，可在当前 PowerShell 会话中指定根目录。请按实际路径修改，路径最后一级应是 SDK 文件夹。
 
@@ -36,10 +36,10 @@ python src/konosuba/workshop.py --titles-only --check-steam
 
 ## 3. 首次创建私密条目
 
-先将封面路径替换为实际文件路径。下面第一条发布命令只做预检，包括封面、构建和 Steam 登录。
+仓库已提供 [创意工坊封面](../assets/workshop/cover.jpg)（1024 × 1024 JPEG），并单独保留了[原图](../assets/workshop/cover-source.jpg)。以下命令只检查封面、模组构建和 Steam 登录，不会创建条目。
 
 ```powershell
-$cover = "D:\Artwork\cover.png"
+$cover = "assets/workshop/cover.jpg"
 python src/konosuba/workshop.py --create --preview $cover --check-steam
 ```
 
